@@ -14,6 +14,6 @@ public sealed class QuoteRepository(
         CancellationToken ct = default
     )
     {
-        
+        varSafePage
     }
 }
