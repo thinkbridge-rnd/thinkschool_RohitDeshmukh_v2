@@ -1,3 +1,5 @@
+namespace QuotesApi.Models;
+
 public class Quote
 {
     public int Id {get; set;}
