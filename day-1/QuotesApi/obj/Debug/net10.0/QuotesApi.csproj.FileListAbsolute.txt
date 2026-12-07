@@ -211,3 +211,6 @@
 /Users/print01/thinkschool/day-1/QuotesApi/bin/Debug/net10.0/runtimes/iossimulator-arm64/native/e_sqlite3.a
 /Users/print01/thinkschool/day-1/QuotesApi/bin/Debug/net10.0/runtimes/iossimulator-x64/native/e_sqlite3.a
 /Users/print01/thinkschool/day-1/QuotesApi/bin/Debug/net10.0/runtimes/win/lib/net10.0/System.Security.Cryptography.Pkcs.dll
+/Users/print01/thinkschool/day-1/QuotesApi/obj/Debug/net10.0/QuotesApi.MvcApplicationPartsAssemblyInfo.cs
+/Users/print01/thinkschool/day-1/QuotesApi/bin/Debug/net10.0/Microsoft.AspNetCore.OpenApi.dll
+/Users/print01/thinkschool/day-1/QuotesApi/bin/Debug/net10.0/Microsoft.OpenApi.dll

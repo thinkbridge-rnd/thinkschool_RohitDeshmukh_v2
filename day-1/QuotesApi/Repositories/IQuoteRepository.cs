@@ -2,7 +2,7 @@ using QuotesApi.Models;
 
 namespace QuotesApi.Repositories;
 
-public interface IQuoteRepositoies
+public interface IQuoteRepository
 {
     Task<IReadOnlyList<Quote>> GetPagedAsync(int page, int size, CancellationToken ct = default);
     Task<Quote?> GetByIdAsync(int id, CancellationToken ct = default);
