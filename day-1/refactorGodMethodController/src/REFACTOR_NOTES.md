@@ -64,3 +64,21 @@
 - **Problem:** There are no unit tests or integration tests in the project.
 - **Why it matters:** You cannot easily prove your refactor didn't break existing rules or bugs.
 - **My fix:** Write 3 unit tests and 1 `WebApplicationFactory` integration test that fail on the old code/behavior and pass after refactoring.
+
+## Done Beyond the Brief
+- Fixed the off-by-one stock bug.
+- Null checks instead of `!`, so missing data gives a validation error, not a crash.
+- Products loaded in one query instead of one per line.
+- Validation errors grouped by field and returned as `ValidationProblem`.
+- `AddProblemDetails` + `UseExceptionHandler` for standard error responses.
+- `201 Created` with a `Location` header.
+- Connection string read from configuration.
+- `public partial class Program` so `WebApplicationFactory` can reach it.
+- Order number uses a per-day count plus a random suffix.
+- Auto-confirmed orders get `confirmed` status at creation (no extra save).
+- Clearer coupon warnings (inactive/expired, usage limit reached).
+- Code split into `Data/`, `Models/`, `Endpoints/`, `Services/`, `Repositories/`; added `OrderRefactor.slnx`.
+- Prerelease packages pinned to patch vulnerable SQLite / crypto dependencies (note: these are prerelease versions).
+
+---
+
