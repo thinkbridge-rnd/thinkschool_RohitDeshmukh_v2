@@ -1,13 +1,16 @@
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using RefactorGodMethodController.Repositories;
 
 namespace RefactorGodMethodController.Services;
 
 public sealed class OrderService(
     IOrderRepository repository,
-    ILogger<OrderService> logger) : IOrderService
+    ILogger<OrderService> logger,
+    IOptions<OrderPricingOptions> pricingOptions) : IOrderService
 {
     private static readonly HashSet<string> SupportedCurrencies = ["USD", "CAD", "EUR"];
+    private readonly OrderPricingOptions pricing = pricingOptions.Value;
 
     public async Task<OrderCreationOutcome> CreateOrderAsync(
         CreateOrderRequest request, CancellationToken ct)
@@ -46,6 +49,9 @@ public sealed class OrderService(
         if (!SupportedCurrencies.Contains(currency))
             AddError(nameof(request.Currency), "Unsupported currency.");
 
+        if (request.Lines?.Any(line => line is null) == true)
+            AddError(nameof(request.Lines), "Lines cannot contain null entries.");
+
         var validLines = (request.Lines ?? []).Where(l => l is not null).Cast<OrderLineInput>().ToList();
         if (request.Lines is null || validLines.Count == 0 || validLines.Count > 40)
             AddError(nameof(request.Lines), "Order must have between 1 and 40 valid lines.");
@@ -73,6 +79,7 @@ public sealed class OrderService(
             return Fail(errors);
 
         var customer = await repository.FindCustomerByEmailAsync(email, ct);
+        var isNewCustomer = customer is null;
         if (customer is null)
         {
             customer = new Customer
@@ -82,13 +89,6 @@ public sealed class OrderService(
                 Phone = phone,
                 IsActive = true
             };
-            await repository.AddCustomerAsync(customer, ct);
-        }
-        else
-        {
-            customer.Name = name;
-            customer.Phone = phone;
-            customer.UpdatedAt = DateTime.UtcNow;
         }
 
         if (!customer.IsActive)
@@ -101,15 +101,18 @@ public sealed class OrderService(
         if (request.Address is not null)
         {
             var postal = (request.Address.PostalCode ?? "").Trim();
-            address = await repository.FindAddressAsync(customer.Id, postal, ct)
-                ?? new CustomerAddress
-                {
-                    CustomerId = customer.Id,
-                    Line1 = (request.Address.Line1 ?? "").Trim(),
-                    City = (request.Address.City ?? "").Trim(),
-                    PostalCode = postal,
-                    Country = (request.Address.Country ?? "US").Trim()
-                };
+            address = customer.Id == 0
+                ? null
+                : await repository.FindAddressAsync(customer.Id, postal, ct);
+            address ??= new CustomerAddress
+            {
+                CustomerId = customer.Id,
+                Customer = customer,
+                Line1 = (request.Address.Line1 ?? "").Trim(),
+                City = (request.Address.City ?? "").Trim(),
+                PostalCode = postal,
+                Country = (request.Address.Country ?? "US").Trim()
+            };
         }
 
         Coupon? coupon = null;
@@ -138,6 +141,8 @@ public sealed class OrderService(
         decimal subtotal = 0m;
         var itemCount = 0;
         var orderLines = new List<OrderLine>();
+        var inventoryChanges = new List<InventoryChange>();
+        var reservedQuantities = new Dictionary<int, int>();
 
         foreach (var line in validLines)
         {
@@ -153,8 +158,9 @@ public sealed class OrderService(
                 continue;
             }
 
-            // Fixed off-by-one bug: removed "+ 1" so stock cannot be over-allocated
-            if (product.Stock < line.Quantity)
+            // Account for earlier lines for this product without mutating tracked stock yet.
+            var reservedQuantity = reservedQuantities.GetValueOrDefault(product.Id);
+            if (product.Stock - reservedQuantity < line.Quantity)
             {
                 AddError(nameof(request.Lines), $"Insufficient stock: {product.Name}.");
                 continue;
@@ -169,7 +175,13 @@ public sealed class OrderService(
             var lineTotal = product.Price * line.Quantity;
             subtotal += lineTotal;
             itemCount += line.Quantity;
-            product.Stock -= line.Quantity;
+            reservedQuantities[product.Id] = reservedQuantity + line.Quantity;
+            inventoryChanges.Add(new InventoryChange
+            {
+                ProductId = product.Id,
+                Quantity = -line.Quantity,
+                CreatedAt = DateTime.UtcNow
+            });
 
             orderLines.Add(new OrderLine
             {
@@ -194,7 +206,6 @@ public sealed class OrderService(
                 discount = coupon.IsPercent
                     ? Math.Round(subtotal * coupon.Value / 100m, 2)
                     : Math.Min(subtotal, coupon.Value);
-                coupon.Uses++;
             }
             else
             {
@@ -202,24 +213,27 @@ public sealed class OrderService(
             }
         }
 
+        var pointsUsed = 0;
         if (request.UsePoints && customer.Points > 0)
         {
             var pointsDiscount = Math.Min(customer.Points / 100m, Math.Max(0m, subtotal - discount));
             discount += pointsDiscount;
-            customer.Points -= (int)(pointsDiscount * 100);
+            pointsUsed = (int)(pointsDiscount * 100);
         }
 
-        var taxRate = address?.Country == "US" && !request.TaxExempt ? 0.08m : 0m;
+        var taxRate = address?.Country == "US" && !request.TaxExempt ? pricing.UsTaxRate : 0m;
         var tax = Math.Round(Math.Max(0m, subtotal - discount) * taxRate, 2);
-        var shipping = shippingMethod == "pickup" ? 0m : (shippingMethod == "express" ? 20m : 8m);
-        if (shippingMethod != "pickup" && itemCount > 20)
-            shipping += 5m;
+        var shipping = shippingMethod == "pickup"
+            ? 0m
+            : shippingMethod == "express" ? pricing.ExpressShipping : pricing.StandardShipping;
+        if (shippingMethod != "pickup" && itemCount > pricing.BulkItemThreshold)
+            shipping += pricing.BulkSurcharge;
 
         var total = subtotal - discount + tax + shipping;
         if (total <= 0m)
             AddError("Total", "Order total must be positive.");
-        if (total > 5000m && !request.AllowLargeOrder)
-            AddError("Total", "Manual approval required for orders over 5000.");
+        if (total > pricing.ManualApprovalLimit && !request.AllowLargeOrder)
+            AddError("Total", $"Manual approval required for orders over {pricing.ManualApprovalLimit}.");
         if (request.DeliveryDate?.Date < DateTime.UtcNow.Date)
             AddError(nameof(request.DeliveryDate), "Delivery date cannot be in the past.");
         if (request.DeliveryDate?.DayOfWeek == DayOfWeek.Sunday)
@@ -268,6 +282,7 @@ public sealed class OrderService(
         {
             OrderNumber = orderNumber,
             CustomerId = customer.Id,
+            Customer = customer,
             Email = email,
             Status = request.AutoConfirm && paymentAuthorized ? "confirmed" : "awaiting_payment",
             Currency = currency,
@@ -286,23 +301,69 @@ public sealed class OrderService(
             Shipping = shipping,
             Total = total,
             ItemCount = itemCount,
+            PointsUsed = pointsUsed,
             CreatedAt = now,
             DeliveryDate = request.DeliveryDate ?? now.AddDays(5),
             Lines = orderLines
         };
 
-        await repository.SaveOrderGraphAsync(
-            order,
-            coupon,
-            customer,
-            request.SendToWarehouse,
-            request.Priority,
-            request.SaveCard,
-            request.PaymentToken,
-            request.LastFour,
-            request.SendEmail,
-            request.SendSms,
-            phone,
+        var payments = new List<Payment>
+        {
+            new()
+            {
+                Order = order,
+                Amount = order.Total,
+                Status = order.PaymentStatus,
+                Reference = order.PaymentReference,
+                CreatedAt = now
+            }
+        };
+        var redemptions = coupon is not null && order.Discount > 0
+            ? new List<CouponRedemption>
+            {
+                new()
+                {
+                    Coupon = coupon,
+                    Customer = customer,
+                    Order = order
+                }
+            }
+            : [];
+        var notifications = new List<Notification>();
+        if (request.SendEmail)
+            notifications.Add(new Notification { Order = order, Recipient = email, Type = "email" });
+        if (request.SendSms && phone.Length > 0)
+            notifications.Add(new Notification { Order = order, Recipient = phone, Type = "sms" });
+        var fulfillmentJobs = request.SendToWarehouse
+            ? new List<FulfillmentJob>
+            {
+                new() { Order = order, Priority = request.Priority ? 10 : 1, Status = "queued" }
+            }
+            : [];
+        var savedCards = request.SaveCard && request.PaymentToken is not null
+            ? new List<SavedCard>
+            {
+                new() { Customer = customer, Token = request.PaymentToken, LastFour = request.LastFour ?? "" }
+            }
+            : [];
+
+        if (isNewCustomer)
+            repository.AddCustomer(customer);
+        else
+        {
+            customer.Name = name;
+            customer.Phone = phone;
+            customer.UpdatedAt = now;
+        }
+
+        foreach (var (productId, quantity) in reservedQuantities)
+            products[productId].Stock -= quantity;
+        if (coupon is not null && coupon.MinimumSpend <= subtotal)
+            coupon.Uses++;
+        customer.Points -= pointsUsed;
+
+        await repository.SaveOrderAsync(
+            new OrderWriteSet(order, inventoryChanges, payments, redemptions, notifications, fulfillmentJobs, savedCards),
             ct);
 
         if (!paymentAuthorized)
@@ -319,12 +380,23 @@ public sealed class OrderService(
                 order.Id,
                 order.OrderNumber,
                 order.Status,
+                new OrderCustomerResponse(customer.Id, customer.Name, customer.Email),
+                order.Lines.Select(line => new OrderLineResponse(
+                    line.ProductId, line.Name, line.Sku, line.Quantity, line.UnitPrice, line.Total)).ToList(),
                 order.Currency,
                 order.Subtotal,
                 order.Discount,
                 order.Tax,
                 order.Shipping,
                 order.Total,
+                order.PaymentStatus,
+                order.PaymentReference,
+                order.ShippingMethod,
+                new DateTimeOffset(DateTime.SpecifyKind(order.DeliveryDate, DateTimeKind.Utc)),
+                new OrderShippingInfoResponse(
+                    order.ShippingMethod,
+                    address is null ? null : $"{address.Line1}, {address.City}",
+                    new DateTimeOffset(DateTime.SpecifyKind(order.DeliveryDate, DateTimeKind.Utc))),
                 warnings));
     }
 

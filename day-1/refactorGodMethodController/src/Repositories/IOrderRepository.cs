@@ -1,6 +1,13 @@
-using Microsoft.EntityFrameworkCore;
-
 namespace RefactorGodMethodController.Repositories;
+
+public sealed record OrderWriteSet(
+    Order Order,
+    IReadOnlyList<InventoryChange> InventoryChanges,
+    IReadOnlyList<Payment> Payments,
+    IReadOnlyList<CouponRedemption> Redemptions,
+    IReadOnlyList<Notification> Notifications,
+    IReadOnlyList<FulfillmentJob> FulfillmentJobs,
+    IReadOnlyList<SavedCard> SavedCards);
 
 public interface IOrderRepository
 {
@@ -10,18 +17,6 @@ public interface IOrderRepository
     Task<IReadOnlyDictionary<int, Product>> GetProductsByIdsAsync(
         IEnumerable<int> productIds, CancellationToken ct);
     Task<int> GetOrderCountForDateAsync(DateTime utcDate, CancellationToken ct);
-    Task AddCustomerAsync(Customer customer, CancellationToken ct);
-    Task SaveOrderGraphAsync(
-        Order order,
-        Coupon? coupon,
-        Customer customer,
-        bool sendToWarehouse,
-        bool priority,
-        bool saveCard,
-        string? paymentToken,
-        string? lastFour,
-        bool sendEmail,
-        bool sendSms,
-        string phone,
-        CancellationToken ct);
+    void AddCustomer(Customer customer);
+    Task SaveOrderAsync(OrderWriteSet writeSet, CancellationToken ct);
 }

@@ -82,3 +82,12 @@
 
 ---
 
+## Follow-up Fixes
+
+- Order creation now uses typed minimal API results, and the response includes customer, item, payment, and shipping details.
+- Pricing values come from the `OrderPricing` configuration section.
+- Customer, inventory, order, and related rows are saved in one transaction. Validation failures do not mutate tracked customer, coupon, points, or stock state.
+- Service tests use a fake repository; SQLite component tests cover persistence, and the integration test exercises startup schema creation and order creation.
+- The legacy `metadata` response object is intentionally omitted: request identifiers and elapsed-time measurements are operational diagnostics, not stable order data. Business fields such as source and counts remain available in the order model and logs as applicable.
+- Tests are green, but no pre-refactor failing run was captured in this worktree; there is no historical red-to-green commit sequence.
+

@@ -33,95 +33,26 @@ public sealed class OrderRepository(
         return db.Orders.CountAsync(o => o.CreatedAt >= start && o.CreatedAt < end, ct);
     }
 
-    public async Task AddCustomerAsync(Customer customer, CancellationToken ct)
-    {
-        db.Customers.Add(customer);
-        await db.SaveChangesAsync(ct);
-    }
+    public void AddCustomer(Customer customer) => db.Customers.Add(customer);
 
-    public async Task SaveOrderGraphAsync(
-        Order order,
-        Coupon? coupon,
-        Customer customer,
-        bool sendToWarehouse,
-        bool priority,
-        bool saveCard,
-        string? paymentToken,
-        string? lastFour,
-        bool sendEmail,
-        bool sendSms,
-        string phone,
-        CancellationToken ct)
+    public async Task SaveOrderAsync(OrderWriteSet writeSet, CancellationToken ct)
     {
         try
         {
-            db.Orders.Add(order);
+            await using var transaction = await db.Database.BeginTransactionAsync(ct);
+            db.Orders.Add(writeSet.Order);
+            db.Inventory.AddRange(writeSet.InventoryChanges);
+            db.Payments.AddRange(writeSet.Payments);
+            db.Redemptions.AddRange(writeSet.Redemptions);
+            db.Notifications.AddRange(writeSet.Notifications);
+            db.FulfillmentJobs.AddRange(writeSet.FulfillmentJobs);
+            db.SavedCards.AddRange(writeSet.SavedCards);
             await db.SaveChangesAsync(ct);
-
-            db.Payments.Add(new Payment
-            {
-                OrderId = order.Id,
-                Amount = order.Total,
-                Status = order.PaymentStatus,
-                Reference = order.PaymentReference,
-                CreatedAt = DateTime.UtcNow
-            });
-
-            if (coupon is not null && order.Discount > 0)
-            {
-                db.Redemptions.Add(new CouponRedemption
-                {
-                    CouponId = coupon.Id,
-                    CustomerId = customer.Id,
-                    OrderId = order.Id
-                });
-            }
-
-            if (sendEmail)
-            {
-                db.Notifications.Add(new Notification
-                {
-                    OrderId = order.Id,
-                    Recipient = customer.Email,
-                    Type = "email"
-                });
-            }
-
-            if (sendSms && phone.Length > 0)
-            {
-                db.Notifications.Add(new Notification
-                {
-                    OrderId = order.Id,
-                    Recipient = phone,
-                    Type = "sms"
-                });
-            }
-
-            if (sendToWarehouse)
-            {
-                db.FulfillmentJobs.Add(new FulfillmentJob
-                {
-                    OrderId = order.Id,
-                    Priority = priority ? 10 : 1,
-                    Status = "queued"
-                });
-            }
-
-            if (saveCard && paymentToken is not null)
-            {
-                db.SavedCards.Add(new SavedCard
-                {
-                    CustomerId = customer.Id,
-                    Token = paymentToken,
-                    LastFour = lastFour ?? ""
-                });
-            }
-
-            await db.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
         }
         catch (DbUpdateException ex)
         {
-            logger.LogError(ex, "Database update failed while saving order {OrderNumber}", order.OrderNumber);
+            logger.LogError(ex, "Database update failed while saving order {OrderNumber}", writeSet.Order.OrderNumber);
             throw;
         }
     }

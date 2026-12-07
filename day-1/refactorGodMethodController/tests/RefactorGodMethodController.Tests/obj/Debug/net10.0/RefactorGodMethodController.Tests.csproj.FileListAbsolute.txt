@@ -456,3 +456,4 @@
 /Users/print01/thinkschool/day-1/refactorGodMethodController/tests/RefactorGodMethodController.Tests/obj/Debug/net10.0/RefactorGodMethodController.Tests.pdb
 /Users/print01/thinkschool/day-1/refactorGodMethodController/tests/RefactorGodMethodController.Tests/obj/Debug/net10.0/RefactorGodMethodController.Tests.genruntimeconfig.cache
 /Users/print01/thinkschool/day-1/refactorGodMethodController/tests/RefactorGodMethodController.Tests/obj/Debug/net10.0/ref/RefactorGodMethodController.Tests.dll
+/Users/print01/thinkschool/day-1/refactorGodMethodController/tests/RefactorGodMethodController.Tests/bin/Debug/net10.0/appsettings.json
