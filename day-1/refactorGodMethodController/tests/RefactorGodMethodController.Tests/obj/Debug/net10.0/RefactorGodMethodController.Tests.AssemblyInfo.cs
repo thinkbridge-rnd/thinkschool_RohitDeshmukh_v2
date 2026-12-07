@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("RefactorGodMethodController.Tests")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+64c02780f2b11b42f3c10cc847c3b99db7e5ff27")]
 [assembly: System.Reflection.AssemblyProductAttribute("RefactorGodMethodController.Tests")]
 [assembly: System.Reflection.AssemblyTitleAttribute("RefactorGodMethodController.Tests")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
