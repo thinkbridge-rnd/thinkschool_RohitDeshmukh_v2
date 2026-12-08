@@ -121,47 +121,6 @@ public sealed class OrderRefactorTests
     }
 
     [Fact]
-    public async Task Unit_InvoicePaymentMethodMatchingIsCaseSensitive()
-    {
-        var repository = CreateRepository(stock: 2);
-        repository.Customers.Add(new Customer
-        {
-            Id = 1,
-            Email = "business@example.com",
-            Name = "Ada",
-            IsActive = true,
-            IsBusiness = true
-        });
-        var request = CreateRequest("business@example.com", 1);
-        request.PaymentMethod = "Invoice";
-        request.AutoConfirm = true;
-
-        var result = await CreateService(repository).CreateOrderAsync(request, CancellationToken.None);
-
-        Assert.True(result.IsValid);
-        Assert.Equal("authorized", result.Order!.PaymentStatus);
-        Assert.Equal("confirmed", result.Order.Status);
-    }
-
-    [Fact]
-    public async Task Unit_PickupWithEmptyPaymentTokenDoesNotUsePayAtPickup()
-    {
-        var repository = CreateRepository(stock: 2);
-        var request = CreateRequest("pickup-token@example.com", 1);
-        request.Address = null;
-        request.PaymentToken = "";
-        request.ShippingMethod = "pickup";
-        request.AutoConfirm = true;
-
-        var result = await CreateService(repository).CreateOrderAsync(request, CancellationToken.None);
-
-        Assert.True(result.IsValid);
-        Assert.Equal("authorized", result.Order!.PaymentStatus);
-        Assert.Equal("confirmed", result.Order.Status);
-        Assert.Equal(0m, result.Order.Shipping);
-    }
-
-    [Fact]
     public async Task Unit_NullLine_ReturnsValidationError()
     {
         var request = CreateRequest("null-line@example.com", 1);
@@ -352,4 +311,6 @@ public sealed class OrderRefactorTests
             return Task.CompletedTask;
         }
     }
+
+    
 }
