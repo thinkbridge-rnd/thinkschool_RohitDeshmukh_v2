@@ -268,5 +268,17 @@ public sealed class OrderRefactorTests
     }
 
     // Test: validation rejects orders with negative quantity
-    
+    [Fact]
+    public async Task Unit_NegativeQuantity_ReturnsValidationErrorWithoutPersistingOrder()
+    {
+        var repository = CreateRepository(stock: 5);
+        var result = await CreateService(repository)
+            .CreateOrderAsync(CreateRequest("negative-quantity@example.com", -1), CancellationToken.None);
+
+        Assert.False(result.IsValid);
+        Assert.Contains("Lines", result.ValidationErrors!.Keys);
+        Assert.Contains("quantity from 1 to 99", string.Join(" ", result.ValidationErrors["Lines"]));
+        Assert.Empty(repository.Customers);
+        Assert.Empty(repository.SavedWriteSets);
+    }
 }
