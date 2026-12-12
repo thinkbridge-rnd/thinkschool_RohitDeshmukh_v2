@@ -1,10 +1,10 @@
 name: CI
 
-# Every push to any branch, and every pull request into main.
+# Every pull request into main, and every push to main (after a merge). Runs once per commit.
 # Only the task folders (day-N/Task_X containing a .sln) changed by the push/PR are built and tested.
 on:
   push:
-    branches: ["**"]
+    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -79,8 +79,8 @@ jobs:
           fi
 
   # Step 2: one job per changed project, running in parallel.
-  build-test:
-    name: build-test (${{ matrix.dir }})
+  test:
+    name: test (${{ matrix.dir }})
     needs: detect
     if: needs.detect.outputs.any == 'true'
     runs-on: ubuntu-latest
@@ -141,3 +141,22 @@ jobs:
             ${{ matrix.dir }}/TestResults/**/coverage.cobertura.xml
             ${{ matrix.dir }}/CoverageReport/
           if-no-files-found: warn
+
+  # Step 3: the ONE check branch protection requires. Its name never changes, whichever
+  # folders a PR touches (the matrix names above do), so the required check always reports.
+  build-test:
+    name: build-test
+    needs: [detect, test]
+    if: always()            # report even when a test leg failed or was skipped
+    runs-on: ubuntu-latest
+    steps:
+      - name: All changed projects passed
+        env:
+          DETECT: ${{ needs.detect.result }}
+          TEST: ${{ needs.test.result }}
+        run: |
+          echo "detect-changed-projects: $DETECT"
+          echo "test (all changed projects): $TEST"
+          [ "$DETECT" = success ] || { echo "::error::Change detection failed."; exit 1; }
+          # skipped = no task folder changed, nothing to test
+          [ "$TEST" = success ] || [ "$TEST" = skipped ] || { echo "::error::A project failed its tests or coverage gate."; exit 1; }
