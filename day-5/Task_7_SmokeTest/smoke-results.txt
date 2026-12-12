@@ -1,0 +1,39 @@
+# Smoke test of https://quotes-api.gentlebeach-bc7f03ed.centralindia.azurecontainerapps.io   (2026-12-11T10:50:41Z)
+# token: provided
+
+## Health + anonymous reads
+PASS  GET     /health                                          expected 200 got 200    118 ms
+PASS  GET     /api/quotes                                      expected 200 got 200     43 ms
+PASS  GET     /api/quotes?page=1&size=5                        expected 200 got 200     40 ms
+PASS  GET     /api/quotes/999999                               expected 404 got 404     43 ms
+PASS  GET     /api/collections/00000000-0000-0000-0000-000000000001 expected 404 got 404     44 ms
+PASS  GET     /api/collections/00000000-0000-0000-0000-000000000001/quotes expected 404 got 404     41 ms
+
+## Auth endpoints (anonymous)
+PASS  POST    /api/auth/login                                  expected 401 got 401   1246 ms
+PASS  POST    /api/auth/login                                  expected 400 got 400     39 ms
+PASS  POST    /api/auth/refresh                                expected 401 got 401     45 ms
+PASS  POST    /api/auth/logout                                 expected 204 got 204     47 ms
+
+## Writes without a token must be refused
+PASS  POST    /api/quotes                                      expected 401 got 401     39 ms
+PASS  DELETE  /api/quotes/1                                    expected 401 got 401     40 ms
+PASS  POST    /api/collections                                 expected 401 got 401    128 ms
+
+## Full write journey (needs TOKEN with quotes.write)
+PASS  POST    /api/quotes                                      expected 400 got 400     88 ms
+PASS  POST    /api/quotes                                      expected 201 got 201    102 ms
+PASS  GET     /api/quotes/3                                    expected 200 got 200     48 ms
+PASS  POST    /api/collections                                 expected 201 got 201    136 ms
+PASS  GET     /api/collections/060706b9-dfff-4141-acb6-d7b8d3be63bd expected 200 got 200     41 ms
+PASS  POST    /api/collections/060706b9-dfff-4141-acb6-d7b8d3be63bd/items expected 200 got 200    135 ms
+PASS  GET     /api/collections/060706b9-dfff-4141-acb6-d7b8d3be63bd/quotes expected 200 got 200     44 ms
+PASS  DELETE  /api/collections/060706b9-dfff-4141-acb6-d7b8d3be63bd/items/3 expected 204 got 204     88 ms
+PASS  DELETE  /api/collections/060706b9-dfff-4141-acb6-d7b8d3be63bd expected 204 got 204    120 ms
+PASS  DELETE  /api/quotes/3                                    expected 204 got 204     51 ms
+PASS  GET     /api/quotes/3                                    expected 404 got 404     45 ms
+
+## Plain HTTP is redirected to HTTPS
+PASS  http://.../health -> 301
+
+# Result: 25 passed, 0 failed, 0 skipped
