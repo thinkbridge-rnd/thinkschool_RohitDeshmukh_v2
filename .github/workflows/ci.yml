@@ -1,6 +1,7 @@
 name: CI
 
 # Every push to any branch, and every pull request into main.
+# Only the task folders (day-N/Task_X containing a .sln) changed by the push/PR are built and tested.
 on:
   push:
     branches: ["**"]
@@ -17,13 +18,79 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Step 1: work out WHICH task folders changed, and emit them as a matrix.
+  detect:
+    name: detect-changed-projects
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.find.outputs.matrix }}
+      any: ${{ steps.find.outputs.any }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # full history so we can diff against the previous commit / main
+
+      - name: Find changed projects
+        id: find
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          DEFAULT_PROJECT="day-4/Task_2_Coverage"   # used for manual runs / workflow edits
+
+          # Files changed by this push or PR.
+          if [ "$EVENT" = "pull_request" ]; then
+            changed=$(git diff --name-only "origin/$BASE_REF...HEAD")
+          elif [ "$EVENT" = "push" ]; then
+            if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+              # New branch: compare with main (fall back to the last commit).
+              changed=$(git diff --name-only "origin/main...HEAD" 2>/dev/null || git diff --name-only HEAD~1 HEAD)
+            else
+              changed=$(git diff --name-only "$BEFORE" HEAD)
+            fi
+          else
+            changed=""   # workflow_dispatch
+          fi
+
+          # Map every changed file to its task folder (first two path segments),
+          # keeping only folders that still exist and contain a .sln.
+          dirs=$(echo "$changed" | awk -F/ 'NF>=3 && $1 ~ /^day-[0-9]+$/ {print $1"/"$2}' | sort -u)
+          projects=()
+          for d in $dirs; do
+            if [ -d "$d" ] && ls "$d"/*.sln >/dev/null 2>&1; then projects+=("$d"); fi
+          done
+
+          # Manual run, or the workflow itself changed: test the default project.
+          if { [ "$EVENT" = "workflow_dispatch" ] || echo "$changed" | grep -q '^.github/workflows/ci.yml$'; } \
+             && [[ ! " ${projects[*]} " =~ " $DEFAULT_PROJECT " ]]; then
+            projects+=("$DEFAULT_PROJECT")
+          fi
+
+          if [ ${#projects[@]} -eq 0 ]; then
+            echo "any=false" >> "$GITHUB_OUTPUT"
+            echo 'matrix={"include":[]}' >> "$GITHUB_OUTPUT"
+          else
+            json=$(printf '%s\n' "${projects[@]}" | jq -R '{dir: ., slug: (. | gsub("/"; "-"))}' | jq -sc '{include: .}')
+            echo "any=true" >> "$GITHUB_OUTPUT"
+            echo "matrix=$json" >> "$GITHUB_OUTPUT"
+            echo "Projects to test: ${projects[*]}"
+          fi
+
+  # Step 2: one job per changed project, running in parallel.
   build-test:
-    name: build-test
+    name: build-test (${{ matrix.dir }})
+    needs: detect
+    if: needs.detect.outputs.any == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.detect.outputs.matrix) }}
     defaults:
       run:
-        working-directory: day-4/Task_2_Coverage
+        working-directory: ${{ matrix.dir }}
     steps:
       - uses: actions/checkout@v5
 
@@ -41,34 +108,36 @@ jobs:
       - name: Pull SQL Server image
         run: docker pull mcr.microsoft.com/mssql/server:2022-latest
 
-      # Any failing test fails this step. One .trx per test project (LogFilePrefix avoids name clashes).
-      - name: Test with coverage
-        run: >
-          dotnet test --no-build --configuration Release
-          --settings coverlet.runsettings
-          --logger "trx;LogFilePrefix=test-results"
-          --collect:"XPlat Code Coverage"
-          --results-directory TestResults
+      # Any failing test fails this step. Coverage settings are used only if the project has them.
+      - name: Test
+        run: |
+          args=(--no-build --configuration Release --logger "trx;LogFilePrefix=test-results" --results-directory TestResults)
+          if [ -f coverlet.runsettings ]; then
+            args+=(--settings coverlet.runsettings --collect:"XPlat Code Coverage")
+          fi
+          dotnet test "${args[@]}"
 
-      # Fails the job when line coverage is below 80%.
+      # Fails the job when line coverage is below 80% (only for projects that ship the script).
       - name: Check coverage threshold (80%)
-        run: ./scripts/check-coverage.sh 80
+        run: |
+          if [ -x ./scripts/check-coverage.sh ]; then ./scripts/check-coverage.sh 80
+          else echo "No scripts/check-coverage.sh here; skipping coverage gate."; fi
 
       # always(): the results are most useful when something failed.
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: test-results
-          path: day-4/Task_2_Coverage/TestResults/**/*.trx
+          name: test-results-${{ matrix.slug }}
+          path: ${{ matrix.dir }}/TestResults/**/*.trx
           if-no-files-found: warn
 
       - name: Upload coverage
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: coverage
+          name: coverage-${{ matrix.slug }}
           path: |
-            day-4/Task_2_Coverage/TestResults/**/coverage.cobertura.xml
-            day-4/Task_2_Coverage/CoverageReport/
+            ${{ matrix.dir }}/TestResults/**/coverage.cobertura.xml
+            ${{ matrix.dir }}/CoverageReport/
           if-no-files-found: warn
