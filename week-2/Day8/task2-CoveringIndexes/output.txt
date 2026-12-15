@@ -1,0 +1,39 @@
+--- BEFORE ---
+
+
+11:25:22 AM
+Started executing query at  Line 15
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 0 ms.
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 0 ms.
+SQL Server parse and compile time: 
+   CPU time = 12 ms, elapsed time = 12 ms.
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 0 ms.
+(200 rows affected)
+Table 'Quotes'. Scan count 1, logical reads 626, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+(1 row affected)
+ SQL Server Execution Times:
+   CPU time = 10 ms,  elapsed time = 10 ms.
+11:25:22 AM
+Total execution time: 00:00:00.032
+
+
+--- AFTER REBUILDING THE INDEX AS COVERING ---
+
+
+11:23:12 AM
+Started executing query at  Line 22
+SQL Server parse and compile time: 
+   CPU time = 9 ms, elapsed time = 10 ms.
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 0 ms.
+(200 rows affected)
+Table 'Quotes'. Scan count 1, logical reads 9, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+(1 row affected)
+ SQL Server Execution Times:
+   CPU time = 2 ms,  elapsed time = 1 ms.
+11:23:12 AM
+Total execution time: 00:00:00.026
+
