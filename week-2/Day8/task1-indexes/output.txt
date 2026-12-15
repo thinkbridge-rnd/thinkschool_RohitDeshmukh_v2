@@ -1,0 +1,125 @@
+--- BEFORE CREATING INDEXING RESULT OF QUERIES ---
+
+1st 
+
+9:18:45 AM
+Started executing query at  Line 10
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 0 ms.
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 0 ms.
+(1 row affected)
+Table 'Quotes'. Scan count 1, logical reads 2380, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+(1 row affected)
+ SQL Server Execution Times:
+   CPU time = 36 ms,  elapsed time = 36 ms.
+9:18:45 AM
+Total execution time: 00:00:00.050
+
+2nd 
+
+9:19:29 AM
+Started executing query at  Line 11
+SQL Server parse and compile time: 
+   CPU time = 2 ms, elapsed time = 2 ms.
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 0 ms.
+(200 rows affected)
+Table 'Quotes'. Scan count 1, logical reads 2380, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+(1 row affected)
+ SQL Server Execution Times:
+   CPU time = 38 ms,  elapsed time = 38 ms.
+9:19:29 AM
+Total execution time: 00:00:00.051
+
+3rd
+
+9:19:46 AM
+Started executing query at  Line 12
+SQL Server parse and compile time: 
+   CPU time = 12 ms, elapsed time = 12 ms.
+(282 rows affected)
+Table 'Quotes'. Scan count 1, logical reads 2380, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+(1 row affected)
+ SQL Server Execution Times:
+   CPU time = 31 ms,  elapsed time = 30 ms.
+9:19:46 AM
+Total execution time: 00:00:00.051
+
+
+--- AFTER CREATING INDEXING OF QUOTES Id. ---
+
+Q1
+
+   CPU time = 0 ms, elapsed time = 0 ms.
+(1 row affected)
+Table 'Quotes'. Scan count 0, logical reads 3, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+(1 row affected)
+ SQL Server Execution Times:
+   CPU time = 2 ms,  elapsed time = 2 ms.
+9:29:26 AM
+Total execution time: 00:00:00.020
+
+--- AFTER CREATING NON CLUSTERED INDEX OF Author ---
+Q2
+
+
+   CPU time = 11 ms, elapsed time = 11 ms.
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 0 ms.
+(200 rows affected)
+Table 'Quotes'. Scan count 1, logical reads 626, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+(1 row affected)
+ SQL Server Execution Times:
+   CPU time = 7 ms,  elapsed time = 7 ms.
+9:31:10 AM
+Total execution time: 00:00:00.044
+
+
+--- OUTPUT of the Write Cost with only Clustered INDEXING ---
+
+Started executing query at  Line 34
+SQL Server parse and compile time: 
+   CPU time = 78 ms, elapsed time = 79 ms.
+Table 'Quotes'. Scan count 0, logical reads 5900, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Table 'Worktable'. Scan count 0, logical reads 0, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Table 'sysschobjs'. Scan count 2, logical reads 36, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+(20000 rows affected)
+(1 row affected)
+ SQL Server Execution Times:
+   CPU time = 133 ms,  elapsed time = 137 ms.
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 0 ms.
+Table 'Quotes'. Scan count 1, logical reads 2682, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+(20000 rows affected)
+(1 row affected)
+ SQL Server Execution Times:
+   CPU time = 34 ms,  elapsed time = 36 ms.
+10:11:16 AM
+Total execution time: 00:00:00.342
+
+
+--- OUTPUT of the write cost AFTER ALL 3 INDEXING CREATED ---
+
+10:12:42 AM
+Started executing query at  Line 34
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 0 ms.
+SQL Server parse and compile time: 
+   CPU time = 37 ms, elapsed time = 37 ms.
+Table 'Quotes'. Scan count 0, logical reads 115030, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Table 'Worktable'. Scan count 2, logical reads 40879, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Table 'sysschobjs'. Scan count 2, logical reads 36, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+(20000 rows affected)
+(1 row affected)
+ SQL Server Execution Times:
+   CPU time = 322 ms,  elapsed time = 331 ms.
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 0 ms.
+SQL Server parse and compile time: 
+   CPU time = 43 ms, elapsed time = 43 ms.
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 0 ms.
+Table 'Quotes'. Scan count 1, logical reads 104307, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+
+
