@@ -1,0 +1,46 @@
+SQL Server 2022 (Docker), database IsoLab, dbo.Accounts (1,100) (2,100) (3,500), READ_COMMITTED_SNAPSHOT OFF.
+
+BEFORE THE FIX
+
+1. DIRTY READ - B at READ UNCOMMITTED
+  A1  BEGIN TRAN; UPDATE dbo.Accounts SET Balance = 0 WHERE Id = 1;     (not committed)
+  B1  SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED; SELECT Balance ... Id = 1;
+      -> B returns Balance = 0   (B waited ~0s for A)
+  A2  ROLLBACK;   committed value is still 100
+
+2. NON-REPEATABLE READ - A at READ COMMITTED
+  A1  SET TRANSACTION ISOLATION LEVEL READ COMMITTED; BEGIN TRAN; SELECT Balance ... Id = 1;
+  B1  UPDATE dbo.Accounts SET Balance = 200 WHERE Id = 1;   (B waited ~1s)
+  A2  SELECT Balance ... Id = 1; COMMIT;
+      -> A read: 100 200   (first, second)
+
+3. PHANTOM READ - A at REPEATABLE READ
+  A1  SET TRANSACTION ISOLATION LEVEL REPEATABLE READ; BEGIN TRAN; SELECT COUNT(*) ... Balance >= 100;
+  B1  INSERT dbo.Accounts VALUES (4, 150);   (B waited ~0s)
+  A2  SELECT COUNT(*) ... Balance >= 100; COMMIT;
+      -> A counted: 3 4   (first, second)
+
+AFTER THE FIX
+1. DIRTY READ - B at READ COMMITTED
+  A1  BEGIN TRAN; UPDATE dbo.Accounts SET Balance = 0 WHERE Id = 1;     (not committed)
+  B1  SET TRANSACTION ISOLATION LEVEL READ COMMITTED; SELECT Balance ... Id = 1;
+      -> B returns Balance = 100   (B waited ~5s for A)
+  A2  ROLLBACK;   committed value is still 100
+
+2. NON-REPEATABLE READ - A at REPEATABLE READ
+  A1  SET TRANSACTION ISOLATION LEVEL REPEATABLE READ; BEGIN TRAN; SELECT Balance ... Id = 1;
+  B1  UPDATE dbo.Accounts SET Balance = 200 WHERE Id = 1;   (B waited ~4s)
+  A2  SELECT Balance ... Id = 1; COMMIT;
+      -> A read: 100 100   (first, second)
+
+3. PHANTOM READ - A at SERIALIZABLE
+  A1  SET TRANSACTION ISOLATION LEVEL SERIALIZABLE; BEGIN TRAN; SELECT COUNT(*) ... Balance >= 100;
+  B1  INSERT dbo.Accounts VALUES (4, 150);   (B waited ~5s)
+  A2  SELECT COUNT(*) ... Balance >= 100; COMMIT;
+      -> A counted: 3 3   (first, second)
+
+SUMMARY
+| Anomaly             | Before (level)           | After (level)         |
+| Dirty read          | B saw 0 (READ UNCOMMITTED) | B saw 100 (READ COMMITTED), waited for A |
+| Non-repeatable read | A saw 100 then 200 (READ COMMITTED) | A saw 100 then 100 (REPEATABLE READ), B waited |
+| Phantom read        | A counted 3 then 4 (REPEATABLE READ) | A counted 3 then 3 (SERIALIZABLE), B waited |
