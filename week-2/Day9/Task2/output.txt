@@ -1,0 +1,67 @@
+BEFORE THE FIX: A locks 1 then 2, B locks 2 then 1
+
+A1  BEGIN TRAN; UPDATE ... Balance - 10 WHERE Id = 1;      (A holds row 1)
+B1  BEGIN TRAN; UPDATE ... Balance - 10 WHERE Id = 2;      (B holds row 2)
+A2  UPDATE ... Balance + 10 WHERE Id = 2;                  (A waits for B)
+B2  UPDATE ... Balance + 10 WHERE Id = 1;                  (B waits for A  -> cycle -> DEADLOCK)
+
+--- Session A result:
+(1 rows affected)
+Msg 1205, Level 13, State 51, Server <id>, Line 1
+Transaction (Process ID 74) was deadlocked on lock resources with another process and has been chosen as the deadlock victim. Rerun the transaction.
+--- Session B result:
+(1 rows affected)
+(1 rows affected)
+--- dbo.Accounts afterwards (A's transfer rolled back, B's transfer committed):
+1 110
+2 90
+3 500
+(3 rows affected)
+
+--- Deadlock graph (trace flag 1222, SQL Server error log; stack frames removed):
+deadlock-list
+ deadlock victim=processf15ec8ca8
+  process-list
+   process id=processf15ec8ca8 waitresource=KEY: 5:72057594045726720 (61a06abd401c) waittime=3011 ownerId=7383 transactionname=user_transaction last
+    inputbuf
+BEGIN TRAN; UPDATE dbo.Accounts SET Balance = Balance - 10 WHERE Id = 1; WAITFOR DELAY '00:00:04'; UPDATE dbo.Accounts SET Balance = Balance + 10 WHERE Id = 2; COMMI
+   process id=processf15ec88c8 waitresource=KEY: 5:72057594045726720 (8194443284a0) waittime=1936 ownerId=7396 transactionname=user_transaction last
+    inputbuf
+BEGIN TRAN; UPDATE dbo.Accounts SET Balance = Balance - 10 WHERE Id = 2; WAITFOR DELAY '00:00:04'; UPDATE dbo.Accounts SET Balance = Balance + 10 WHERE Id = 1; COMMI
+  resource-list
+   keylock hobtid=72057594045726720 dbid=5 objectname=IsoLab.dbo.Accounts indexname=PK__Accounts__3214EC07497F90F3 id=lockf16f2f180 mode=X associatedObjectId=7205759
+    owner-list
+     owner id=processf15ec88c8 mode=X
+    waiter-list
+     waiter id=processf15ec8ca8 mode=X requestType=wait
+   keylock hobtid=72057594045726720 dbid=5 objectname=IsoLab.dbo.Accounts indexname=PK__Accounts__3214EC07497F90F3 id=lockf16f2e900 mode=X associatedObjectId=7205759
+    owner-list
+     owner id=processf15ec8ca8 mode=X
+    waiter-list
+     waiter id=processf15ec88c8 mode=X requestType=wait
+
+AFTER THE FIX: both lock account 1 first, then account 2
+
+A1  BEGIN TRAN; UPDATE ... Balance - 10 WHERE Id = 1;      (A holds row 1)
+B1  BEGIN TRAN; UPDATE ... Balance + 10 WHERE Id = 1;      (B WAITS here for A; it holds nothing A needs)
+A2  UPDATE ... Balance + 10 WHERE Id = 2; COMMIT;          (A finishes, releases row 1)
+B2  B continues: UPDATE ... Balance - 10 WHERE Id = 2; COMMIT;
+
+--- Session A result:
+(1 rows affected)
+(1 rows affected)
+--- Session B result:
+(1 rows affected)
+(1 rows affected)
+--- dbo.Accounts afterwards (both transfers committed and cancel out):
+1 100
+2 100
+3 500
+(3 rows affected)
+
+SUMMARY
+
+| Version | Lock order (A / B)        | Result                                              |
+| Before  | 1 then 2  /  2 then 1     | deadlock, Msg 1205, one transaction rolled back (work lost) |
+| After   | 1 then 2  /  1 then 2     | no deadlock, B just waited for A, both committed     |
+
