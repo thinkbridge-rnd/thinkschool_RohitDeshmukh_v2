@@ -39,3 +39,29 @@ BEGIN TRAN; UPDATE dbo.Accounts SET Balance = Balance - 10 WHERE Id = 2; WAITFOR
      owner id=processf15ec8ca8 mode=X
     waiter-list
      waiter id=processf15ec88c8 mode=X requestType=wait
+
+AFTER THE FIX: both lock account 1 first, then account 2
+
+A1  BEGIN TRAN; UPDATE ... Balance - 10 WHERE Id = 1;      (A holds row 1)
+B1  BEGIN TRAN; UPDATE ... Balance + 10 WHERE Id = 1;      (B WAITS here for A; it holds nothing A needs)
+A2  UPDATE ... Balance + 10 WHERE Id = 2; COMMIT;          (A finishes, releases row 1)
+B2  B continues: UPDATE ... Balance - 10 WHERE Id = 2; COMMIT;
+
+--- Session A result:
+(1 rows affected)
+(1 rows affected)
+--- Session B result:
+(1 rows affected)
+(1 rows affected)
+--- dbo.Accounts afterwards (both transfers committed and cancel out):
+1 100
+2 100
+3 500
+(3 rows affected)
+
+SUMMARY
+
+| Version | Lock order (A / B)        | Result                                              |
+| Before  | 1 then 2  /  2 then 1     | deadlock, Msg 1205, one transaction rolled back (work lost) |
+| After   | 1 then 2  /  1 then 2     | no deadlock, B just waited for A, both committed     |
+

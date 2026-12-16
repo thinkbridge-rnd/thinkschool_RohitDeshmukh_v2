@@ -21,7 +21,8 @@ UPDATE dbo.Accounts SET Balance = Balance - 10 WHERE Id = 1;
 UPDATE dbo.Accounts SET Balance = Balance + 10 WHERE Id = 2;
 COMMIT;
 
--- If A is the victim: Msg 1205 "chosen as the deadlock victim". 
+-- FIXED VERSION: A and B both lock account 1 first, then account 2. Expected: no Msg 1205, both commit (balances end at 100, 100, 500).
+-- (In the bad version, whichever session SQL Server picks as victim gets Msg 1205 and is rolled back automatically; no ROLLBACK is needed.)
 
 
 -- THE DEADLOCK GRAPH
