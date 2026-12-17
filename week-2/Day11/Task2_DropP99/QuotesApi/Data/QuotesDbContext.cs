@@ -42,6 +42,10 @@ public class QuotesDbContext(DbContextOptions<QuotesDbContext> options) : DbCont
             entity.HasQueryFilter(q => !q.IsDeleted);
 
             entity.HasIndex(q => q.CreatedAt);
+
+            // 'authors with quotes' query filters IsDeleted (query filter) and groups/looks up by Author.
+            // This index covers both columns, so SQL Server reads a narrow index instead of the whole table.
+            entity.HasIndex(q => new { q.Author, q.IsDeleted });
         });
 
         modelBuilder.Entity<User>(entity =>

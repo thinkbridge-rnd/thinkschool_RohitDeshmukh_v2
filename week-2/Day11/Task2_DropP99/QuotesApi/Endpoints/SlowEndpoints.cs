@@ -4,8 +4,7 @@ using QuotesApi.Data;
 namespace QuotesApi.Endpoints;
 
 /// <summary>
-/// DELIBERATELY SLOW (Day 11 profiling exercise). Do not copy this pattern.
-/// Two anti-patterns on purpose: an N+1 query, and no index on Quotes.Author.
+/// the fixed version of the slow endpoint. Same URL, same JSON, so the same load test can be
 /// </summary>
 public static class SlowEndpoints
 {
@@ -13,19 +12,12 @@ public static class SlowEndpoints
     {
         app.MapGet("/api/slow/authors-with-quotes", async (QuotesDbContext db, CancellationToken ct) =>
         {
-            // 1 query: every distinct author.
-            var authors = await db.Quotes.Select(q => q.Author).Distinct().ToListAsync(ct);
-
-            // N queries: one per author. Each one filters on Author, which has no index, so each scans the table.
-            var result = new List<object>();
-            foreach (var author in authors)
-            {
-                var quotes = await db.Quotes.AsNoTracking()
-                    .Where(q => q.Author == author)
-                    .Select(q => q.Text)
-                    .ToListAsync(ct);
-                result.Add(new { author, count = quotes.Count });
-            }
+            // ONE query: SELECT Author, COUNT(*) ... GROUP BY Author. The database does the grouping and
+            // only 500 small rows come back, instead of 501 round trips.
+            var result = await db.Quotes
+                .GroupBy(q => q.Author)
+                .Select(g => new { author = g.Key, count = g.Count() })
+                .ToListAsync(ct);
             return Results.Ok(result);
         });
 

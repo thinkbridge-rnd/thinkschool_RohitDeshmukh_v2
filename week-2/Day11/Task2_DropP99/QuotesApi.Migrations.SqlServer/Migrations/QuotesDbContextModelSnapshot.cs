@@ -82,6 +82,8 @@ namespace QuotesApi.Migrations.SqlServer.Migrations
 
                     b.HasIndex("CreatedAt");
 
+                    b.HasIndex("Author", "IsDeleted");
+
                     b.ToTable("Quotes", (string)null);
                 });
 
