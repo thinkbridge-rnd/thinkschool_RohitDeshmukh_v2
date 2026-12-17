@@ -1,0 +1,37 @@
+
+ 1. ORIGINAL: whole entity (all 5 columns) 
+--- SQL ---
+Executed (1 ms)
+SELECT "q"."Id", "q"."Author", "q"."CreatedAt", "q"."IsDeleted", "q"."Text"
+FROM "Quotes" AS "q"
+WHERE "q"."Author" = 'Author 3'
+
+ 2. PROJECTION: only the columns the DTO needs 
+--- SQL ---
+Executed (0 ms)
+SELECT "q"."Id", "q"."Author"
+FROM "Quotes" AS "q"
+WHERE "q"."Author" = 'Author 3'
+
+ 3. ACCIDENTAL CLIENT-SIDE EVALUATION: filter AFTER ToList (no WHERE in the SQL!) 
+--- SQL ---
+Executed (0 ms)
+SELECT "q"."Id", "q"."Author", "q"."CreatedAt", "q"."IsDeleted", "q"."Text"
+FROM "Quotes" AS "q"
+-> the database sent ALL rows; C# kept 100
+
+ 4. FIX: filter BEFORE ToList (WHERE is back in the SQL) 
+--- SQL ---
+Executed (0 ms)
+SELECT "q"."Id", "q"."Author", "q"."CreatedAt", "q"."IsDeleted", "q"."Text"
+FROM "Quotes" AS "q"
+WHERE "q"."Author" = 'Author 3'
+-> the database sent only 100 rows
+
+ 5. NOT TRANSLATABLE: your own C# method inside Where -> EF throws 
+InvalidOperationException: the LINQ expression 'Helpers.IsPopular(q.Author)' could not be translated to SQL
+
+ 6. ToQueryString(): the SQL without running the query 
+SELECT "q"."Id", "q"."Author"
+FROM "Quotes" AS "q"
+WHERE "q"."Author" = 'Author 3'
