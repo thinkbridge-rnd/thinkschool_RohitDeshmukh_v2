@@ -2,7 +2,14 @@ using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using QuotesApi.Domain;
 
-namespace QuotesApi.Infrastructure;
+using QuotesApi.Domain.Quotes;
+using QuotesApi.Domain.Users;
+using QuotesApi.Infrastructure.Options;
+using QuotesApi.Infrastructure.Auth;
+using QuotesApi.Infrastructure.Observability;
+using QuotesApi.Infrastructure.Time;
+
+namespace QuotesApi.Infrastructure.Http;
 
 /// <summary>
 /// Turns invariant violations thrown by aggregates into ProblemDetails responses.

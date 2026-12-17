@@ -1,6 +1,13 @@
 using System.Diagnostics;
 
-namespace QuotesApi.Infrastructure;
+using QuotesApi.Domain.Quotes;
+using QuotesApi.Domain.Users;
+using QuotesApi.Infrastructure.Options;
+using QuotesApi.Infrastructure.Auth;
+using QuotesApi.Infrastructure.Http;
+using QuotesApi.Infrastructure.Time;
+
+namespace QuotesApi.Infrastructure.Observability;
 
 /// <summary>
 /// The app's own ActivitySource, for spans that automatic instrumentation cannot see (work that is neither an

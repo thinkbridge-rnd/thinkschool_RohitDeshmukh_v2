@@ -4,7 +4,11 @@ using QuotesApi.Authorization;
 using QuotesApi.Data;
 using QuotesApi.Endpoints;
 using QuotesApi.Extensions;
-using QuotesApi.Infrastructure;
+using QuotesApi.Infrastructure.Options;
+using QuotesApi.Infrastructure.Auth;
+using QuotesApi.Infrastructure.Http;
+using QuotesApi.Infrastructure.Observability;
+using QuotesApi.Infrastructure.Time;
 using Serilog;
 using Serilog.Formatting.Compact;
 
@@ -111,7 +115,7 @@ using (var scope = app.Services.CreateScope())
     if (app.Environment.IsDevelopment() && !string.IsNullOrEmpty(seedEmail) && !string.IsNullOrEmpty(seedPassword)
         && !await db.Users.AnyAsync(u => u.Email == seedEmail, app.Lifetime.ApplicationStopping))
     {
-        db.Users.Add(new QuotesApi.Models.User
+        db.Users.Add(new QuotesApi.Domain.Users.User
         {
             Email = seedEmail,
             PasswordHash = BCrypt.Net.BCrypt.EnhancedHashPassword(seedPassword),

@@ -9,7 +9,8 @@ using Microsoft.Extensions.Logging;
 using QuotesApi.Application;
 using QuotesApi.Data;
 using QuotesApi.Endpoints;
-using QuotesApi.Models;
+using QuotesApi.Domain.Quotes;
+using QuotesApi.Domain.Users;
 
 namespace QuotesApi.Tests.Auth;
 

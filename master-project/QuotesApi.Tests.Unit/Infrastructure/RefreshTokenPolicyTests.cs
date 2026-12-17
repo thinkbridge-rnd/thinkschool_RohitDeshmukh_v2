@@ -1,5 +1,10 @@
-using QuotesApi.Infrastructure;
-using QuotesApi.Models;
+using QuotesApi.Infrastructure.Options;
+using QuotesApi.Infrastructure.Auth;
+using QuotesApi.Infrastructure.Http;
+using QuotesApi.Infrastructure.Observability;
+using QuotesApi.Infrastructure.Time;
+using QuotesApi.Domain.Quotes;
+using QuotesApi.Domain.Users;
 
 namespace QuotesApi.Tests.Unit.Infrastructure;
 

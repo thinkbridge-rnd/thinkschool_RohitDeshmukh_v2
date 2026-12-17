@@ -1,7 +1,14 @@
 using System.Text.Json.Serialization;
 using QuotesApi.Domain;
 
-namespace QuotesApi.Models;
+using QuotesApi.Domain.Users;
+using QuotesApi.Infrastructure.Options;
+using QuotesApi.Infrastructure.Auth;
+using QuotesApi.Infrastructure.Http;
+using QuotesApi.Infrastructure.Observability;
+using QuotesApi.Infrastructure.Time;
+
+namespace QuotesApi.Domain.Quotes;
 
 /// <summary>
 /// A quote. Invariants, enforced by <see cref="Create"/> and kept by private setters:

@@ -1,6 +1,13 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace QuotesApi.Infrastructure;
+using QuotesApi.Domain.Quotes;
+using QuotesApi.Domain.Users;
+using QuotesApi.Infrastructure.Auth;
+using QuotesApi.Infrastructure.Http;
+using QuotesApi.Infrastructure.Observability;
+using QuotesApi.Infrastructure.Time;
+
+namespace QuotesApi.Infrastructure.Options;
 
 /// <summary>
 /// The "Paging" section: how many quotes GET /api/quotes returns when the caller does not say, and the most

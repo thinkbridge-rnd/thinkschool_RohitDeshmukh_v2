@@ -1,6 +1,13 @@
 using QuotesApi.Application;
 
-namespace QuotesApi.Infrastructure;
+using QuotesApi.Domain.Quotes;
+using QuotesApi.Domain.Users;
+using QuotesApi.Infrastructure.Options;
+using QuotesApi.Infrastructure.Auth;
+using QuotesApi.Infrastructure.Http;
+using QuotesApi.Infrastructure.Observability;
+
+namespace QuotesApi.Infrastructure.Time;
 
 /// <summary>
 /// Production clock. Stateless, so it is safe to share as a singleton: every read of

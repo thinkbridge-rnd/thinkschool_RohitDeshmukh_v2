@@ -1,4 +1,5 @@
-using QuotesApi.Models;
+using QuotesApi.Domain.Quotes;
+using QuotesApi.Domain.Users;
 using QuotesApi.Repositories;
 
 namespace QuotesApi.Tests.Fakes;
