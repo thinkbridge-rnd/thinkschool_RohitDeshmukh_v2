@@ -1,0 +1,16 @@
+EF Core change tracker: Tracking vs AsNoTracking, 10,000 rows read (SQLite, .NET 10, EF Core 10)
+Run: dotnet run -c Release     (BenchmarkDotNet: 3 warm-ups, 15 measured iterations, MemoryDiagnoser; then the tracking demo)
+
+BenchmarkDotNet v0.15.8, macOS 27.3 (26C62) [Darwin 27.3.0]
+Apple M1, 1 CPU, 8 logical and 8 physical cores
+| Method       | Mean     | Error    | StdDev   | Ratio | RatioSD | Gen0      | Gen1      | Gen2     | Allocated | Alloc Ratio |
+|------------- |---------:|---------:|---------:|------:|--------:|----------:|----------:|---------:|----------:|------------:|
+| Tracking     | 21.17 ms | 0.653 ms | 0.510 ms |  1.00 |    0.03 | 2187.5000 | 1031.2500 | 437.5000 |  12.55 MB |        1.00 |
+| AsNoTracking | 14.39 ms | 1.466 ms | 1.299 ms |  0.68 |    0.06 | 1296.8750 |  609.3750 | 250.0000 |   7.17 MB |        0.57 |
+
+Demo:
+Tracking:     entries=1, state=Unchanged
+After edit:   state=Modified, SaveChanges wrote 1 row(s)
+Tracking:     same instance for the same row? True
+AsNoTracking: entries=0, state=Detached, SaveChanges wrote 0 row(s) (edit lost)
+AsNoTracking: same instance for the same row? False
