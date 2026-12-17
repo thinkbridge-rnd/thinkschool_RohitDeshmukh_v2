@@ -16,12 +16,13 @@ public static class ServiceCollectionExtensions
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        var connectionString = configuration.GetConnectionString("DefaultConnection")
-            ?? "Data Source=quotes.db";
+        // Database:Provider picks the engine. SQL Server is the default (Docker: see README); SQLite stays available
+        // as the zero-install fallback (Database:Provider=Sqlite). CI runs the integration tests on SQL Server.
+        var provider = configuration["Database:Provider"] ?? DatabaseProviders.SqlServer;
+        var connectionString = provider == DatabaseProviders.SqlServer
+            ? DatabaseProviders.SqlServerConnectionString(configuration)
+            : configuration.GetConnectionString("DefaultConnection") ?? "Data Source=quotes.db";
 
-        // Database:Provider picks the engine. SQLite stays the default so local dev needs nothing installed;
-        // CI runs the integration tests against a real SQL Server container (see QuotesApi.Tests.Integration).
-        var provider = configuration["Database:Provider"] ?? DatabaseProviders.Sqlite;
         services.AddDbContext<QuotesDbContext>(options =>
         {
             switch (provider)
@@ -31,12 +32,13 @@ public static class ServiceCollectionExtensions
                     break;
                 case DatabaseProviders.SqlServer:
                     // SQL Server has its own migrations, kept in a separate assembly so the two sets never mix.
+                    DatabaseProviders.RegisterMigrationsAssemblyResolver();
                     options.UseSqlServer(connectionString, sql =>
                         sql.MigrationsAssembly(DatabaseProviders.SqlServerMigrationsAssembly));
                     break;
                 default:
                     throw new InvalidOperationException(
-                        $"Unknown Database:Provider '{provider}'. Use '{DatabaseProviders.Sqlite}' or '{DatabaseProviders.SqlServer}'.");
+                        $"Unknown Database:Provider '{provider}'. Use '{DatabaseProviders.SqlServer}' or '{DatabaseProviders.Sqlite}'.");
             }
         });
 
