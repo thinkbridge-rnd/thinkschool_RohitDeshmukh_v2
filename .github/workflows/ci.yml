@@ -48,8 +48,10 @@ jobs:
           if [ "$EVENT" = "pull_request" ]; then
             changed=$(git diff --name-only "origin/$BASE_REF...HEAD")
           elif [ "$EVENT" = "push" ]; then
-            if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
-              # New branch: compare with main (fall back to the last commit).
+            if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] \
+               || ! git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+              # New branch, or a force-push/rebase that removed the old commit: compare with main
+              # (fall back to the last commit).
               changed=$(git diff --name-only "origin/main...HEAD" 2>/dev/null || git diff --name-only HEAD~1 HEAD)
             else
               changed=$(git diff --name-only "$BEFORE" HEAD)
