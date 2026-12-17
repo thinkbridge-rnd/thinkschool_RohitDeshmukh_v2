@@ -1,4 +1,5 @@
-using QuotesApi.Models;
+using QuotesApi.Domain.Quotes;
+using QuotesApi.Domain.Users;
 
 namespace QuotesApi.Repositories;
 

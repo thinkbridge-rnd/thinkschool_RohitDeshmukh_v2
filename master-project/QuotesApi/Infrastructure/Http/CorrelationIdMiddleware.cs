@@ -1,7 +1,14 @@
 using System.Diagnostics;
 using Serilog.Context;
 
-namespace QuotesApi.Infrastructure;
+using QuotesApi.Domain.Quotes;
+using QuotesApi.Domain.Users;
+using QuotesApi.Infrastructure.Options;
+using QuotesApi.Infrastructure.Auth;
+using QuotesApi.Infrastructure.Observability;
+using QuotesApi.Infrastructure.Time;
+
+namespace QuotesApi.Infrastructure.Http;
 
 /// <summary>
 /// Puts one TraceId on every log line written while a request is handled, and returns it to the caller

@@ -8,7 +8,8 @@ using QuotesApi.Domain;
 using QuotesApi.Domain.Collections;
 using QuotesApi.Repositories;
 using QuotesApi.Endpoints;
-using QuotesApi.Models;
+using QuotesApi.Domain.Quotes;
+using QuotesApi.Domain.Users;
 
 namespace QuotesApi.Tests.Integration.SqlServer;
 

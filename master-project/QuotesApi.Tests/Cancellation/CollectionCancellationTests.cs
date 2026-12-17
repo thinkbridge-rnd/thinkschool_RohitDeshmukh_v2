@@ -9,7 +9,8 @@ using Microsoft.Extensions.DependencyInjection;
 using QuotesApi.Data;
 using QuotesApi.Endpoints;
 using QuotesApi.Tests.Auth;
-using QuotesApi.Models;
+using QuotesApi.Domain.Quotes;
+using QuotesApi.Domain.Users;
 
 namespace QuotesApi.Tests.Cancellation;
 

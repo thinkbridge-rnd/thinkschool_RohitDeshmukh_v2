@@ -2,9 +2,14 @@ using System.Security.Claims;
 using QuotesApi.Application;
 using QuotesApi.Authorization;
 using QuotesApi.Domain;
-using QuotesApi.Infrastructure;
+using QuotesApi.Infrastructure.Options;
+using QuotesApi.Infrastructure.Auth;
+using QuotesApi.Infrastructure.Http;
+using QuotesApi.Infrastructure.Observability;
+using QuotesApi.Infrastructure.Time;
 using Microsoft.Extensions.Options;
-using QuotesApi.Models;
+using QuotesApi.Domain.Quotes;
+using QuotesApi.Domain.Users;
 using QuotesApi.Repositories;
 
 namespace QuotesApi.Endpoints;

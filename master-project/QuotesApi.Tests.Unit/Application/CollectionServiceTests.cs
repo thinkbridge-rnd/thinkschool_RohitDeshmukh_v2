@@ -2,7 +2,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using QuotesApi.Application;
 using QuotesApi.Domain;
 using QuotesApi.Domain.Collections;
-using QuotesApi.Models;
+using QuotesApi.Domain.Quotes;
+using QuotesApi.Domain.Users;
 using QuotesApi.Repositories;
 using QuotesApi.Tests.Unit.Fakes;
 

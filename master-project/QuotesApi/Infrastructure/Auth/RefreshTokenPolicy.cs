@@ -1,6 +1,12 @@
-using QuotesApi.Models;
+using QuotesApi.Domain.Quotes;
+using QuotesApi.Domain.Users;
 
-namespace QuotesApi.Infrastructure;
+using QuotesApi.Infrastructure.Options;
+using QuotesApi.Infrastructure.Http;
+using QuotesApi.Infrastructure.Observability;
+using QuotesApi.Infrastructure.Time;
+
+namespace QuotesApi.Infrastructure.Auth;
 
 public enum RefreshTokenVerdict
 {

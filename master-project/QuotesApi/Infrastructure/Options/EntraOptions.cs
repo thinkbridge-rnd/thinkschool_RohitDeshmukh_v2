@@ -1,4 +1,11 @@
-namespace QuotesApi.Infrastructure;
+using QuotesApi.Domain.Quotes;
+using QuotesApi.Domain.Users;
+using QuotesApi.Infrastructure.Auth;
+using QuotesApi.Infrastructure.Http;
+using QuotesApi.Infrastructure.Observability;
+using QuotesApi.Infrastructure.Time;
+
+namespace QuotesApi.Infrastructure.Options;
 
 /// <summary>Values from the Entra app registration. None of them is a secret.</summary>
 public sealed class EntraOptions

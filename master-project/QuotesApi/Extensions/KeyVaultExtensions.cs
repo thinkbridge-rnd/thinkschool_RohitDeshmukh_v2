@@ -20,11 +20,18 @@ public static class KeyVaultExtensions
         this IConfigurationBuilder builder, IConfiguration current, TokenCredential? credential = null)
     {
         var vaultUri = current[KeyVaultUriKey];
-        if (string.IsNullOrWhiteSpace(vaultUri))
+        if (string.IsNullOrWhiteSpace(vaultUri) || IsEfDesignTime())
         {
             return builder;
         }
 
         return builder.AddAzureKeyVault(new Uri(vaultUri), credential ?? new DefaultAzureCredential());
     }
+
+    /// <summary>
+    /// `dotnet ef` runs Program.cs in-process (entry assembly "ef") only to read the DbContext. It needs no secrets,
+    /// and with KeyVault:Uri in user-secrets the vault call made every `dotnet ef` command hang.
+    /// </summary>
+    private static bool IsEfDesignTime() =>
+        string.Equals(System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name, "ef", StringComparison.Ordinal);
 }

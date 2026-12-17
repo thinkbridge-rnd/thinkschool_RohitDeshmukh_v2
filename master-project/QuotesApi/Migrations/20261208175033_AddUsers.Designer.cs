@@ -46,7 +46,7 @@ namespace QuotesApi.Migrations
                     b.ToTable("Collections", (string)null);
                 });
 
-            modelBuilder.Entity("QuotesApi.Models.Quote", b =>
+            modelBuilder.Entity("QuotesApi.Domain.Quotes.Quote", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -77,7 +77,7 @@ namespace QuotesApi.Migrations
                     b.ToTable("Quotes", (string)null);
                 });
 
-            modelBuilder.Entity("QuotesApi.Models.User", b =>
+            modelBuilder.Entity("QuotesApi.Domain.Users.User", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()

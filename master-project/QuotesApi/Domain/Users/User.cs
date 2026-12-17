@@ -1,4 +1,11 @@
-namespace QuotesApi.Models;
+using QuotesApi.Domain.Quotes;
+using QuotesApi.Infrastructure.Options;
+using QuotesApi.Infrastructure.Auth;
+using QuotesApi.Infrastructure.Http;
+using QuotesApi.Infrastructure.Observability;
+using QuotesApi.Infrastructure.Time;
+
+namespace QuotesApi.Domain.Users;
 
 public class User
 {

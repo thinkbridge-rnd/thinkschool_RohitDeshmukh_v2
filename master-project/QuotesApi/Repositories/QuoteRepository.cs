@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
-using QuotesApi.Models;
+using QuotesApi.Domain.Quotes;
+using QuotesApi.Domain.Users;
 using QuotesApi.Data;
 
 namespace QuotesApi.Repositories;
