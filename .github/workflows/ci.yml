@@ -1,16 +1,20 @@
 name: CI
 
-# Every pull request into main, and every push to main (after a merge). Runs once per commit.
-# Only the task folders (day-N/Task_X containing a .sln) changed by the push/PR are built and tested.
+# Every push to ANY branch, and every pull request into main.
+# Only the project folders (any folder holding a .sln) touched by the push/PR are built and tested.
+# If nothing project-related changed, DEFAULT_PROJECT is tested, so the test + coverage steps always run.
 on:
   push:
-    branches: [main]
+    branches: ['**']
   pull_request:
     branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
+
+env:
+  COVERAGE_MIN: 70
 
 # A newer push to the same branch cancels the older run.
 concurrency:
@@ -38,14 +42,16 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: |
           set -euo pipefail
-          DEFAULT_PROJECT="day-4/Task_2_Coverage"   # used for manual runs / workflow edits
+          DEFAULT_PROJECT="master-project"   # used for manual runs / workflow edits
 
           # Files changed by this push or PR.
           if [ "$EVENT" = "pull_request" ]; then
             changed=$(git diff --name-only "origin/$BASE_REF...HEAD")
           elif [ "$EVENT" = "push" ]; then
-            if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
-              # New branch: compare with main (fall back to the last commit).
+            if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] \
+               || ! git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+              # New branch, or a force-push/rebase that removed the old commit: compare with main
+              # (fall back to the last commit).
               changed=$(git diff --name-only "origin/main...HEAD" 2>/dev/null || git diff --name-only HEAD~1 HEAD)
             else
               changed=$(git diff --name-only "$BEFORE" HEAD)
@@ -54,35 +60,36 @@ jobs:
             changed=""   # workflow_dispatch
           fi
 
-          # Map every changed file to its task folder (first two path segments),
-          # keeping only folders that still exist and contain a .sln.
-          dirs=$(echo "$changed" | awk -F/ 'NF>=3 && $1 ~ /^day-[0-9]+$/ {print $1"/"$2}' | sort -u)
+          # Map every changed file to the nearest parent folder that holds a .sln
+          # (works for day-4/Task_X and week-1/day-4/Task_X alike). Deleted folders are skipped.
           projects=()
-          for d in $dirs; do
-            if [ -d "$d" ] && ls "$d"/*.sln >/dev/null 2>&1; then projects+=("$d"); fi
-          done
+          while IFS= read -r f; do
+            [ -n "$f" ] || continue
+            d=$(dirname "$f")
+            while [ "$d" != "." ] && [ "$d" != "/" ]; do
+              if [ -d "$d" ] && ls "$d"/*.sln >/dev/null 2>&1; then
+                [[ " ${projects[*]:-} " =~ " $d " ]] || projects+=("$d")
+                break
+              fi
+              d=$(dirname "$d")
+            done
+          done <<< "$changed"
 
-          # Manual run, or the workflow itself changed: test the default project.
-          if { [ "$EVENT" = "workflow_dispatch" ] || echo "$changed" | grep -q '^.github/workflows/ci.yml$'; } \
-             && [[ ! " ${projects[*]} " =~ " $DEFAULT_PROJECT " ]]; then
+          # Nothing project-related changed (docs, workflow, manual run): test the default project,
+          # so the test and coverage steps always execute and a green run always proves something.
+          if [ ${#projects[@]} -eq 0 ]; then
             projects+=("$DEFAULT_PROJECT")
           fi
 
-          if [ ${#projects[@]} -eq 0 ]; then
-            echo "any=false" >> "$GITHUB_OUTPUT"
-            echo 'matrix={"include":[]}' >> "$GITHUB_OUTPUT"
-          else
-            json=$(printf '%s\n' "${projects[@]}" | jq -R '{dir: ., slug: (. | gsub("/"; "-"))}' | jq -sc '{include: .}')
-            echo "any=true" >> "$GITHUB_OUTPUT"
-            echo "matrix=$json" >> "$GITHUB_OUTPUT"
-            echo "Projects to test: ${projects[*]}"
-          fi
+          json=$(printf '%s\n' "${projects[@]}" | jq -R '{dir: ., slug: (. | gsub("/"; "-"))}' | jq -sc '{include: .}')
+          echo "any=true" >> "$GITHUB_OUTPUT"
+          echo "matrix=$json" >> "$GITHUB_OUTPUT"
+          echo "Projects to test: ${projects[*]}"
 
   # Step 2: one job per changed project, running in parallel.
   test:
     name: test (${{ matrix.dir }})
     needs: detect
-    if: needs.detect.outputs.any == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -108,20 +115,32 @@ jobs:
       - name: Pull SQL Server image
         run: docker pull mcr.microsoft.com/mssql/server:2022-latest
 
-      # Any failing test fails this step. Coverage settings are used only if the project has them.
+      # Coverage is NOT optional: a project without coverlet.runsettings or scripts/check-coverage.sh fails here.
+      - name: Require coverage setup
+        run: |
+          for f in coverlet.runsettings scripts/check-coverage.sh; do
+            [ -f "$f" ] || { echo "::error::$f is missing in ${{ matrix.dir }}: coverage cannot be skipped."; exit 1; }
+          done
+
+      # Any failing test fails this step. Every test project collects coverage.
       - name: Test
         run: |
-          args=(--no-build --configuration Release --logger "trx;LogFilePrefix=test-results" --results-directory TestResults)
-          if [ -f coverlet.runsettings ]; then
-            args+=(--settings coverlet.runsettings --collect:"XPlat Code Coverage")
-          fi
-          dotnet test "${args[@]}"
+          dotnet test --no-build --configuration Release \
+            --logger "trx;LogFilePrefix=test-results" --results-directory TestResults \
+            --settings coverlet.runsettings --collect:"XPlat Code Coverage"
 
-      # Fails the job when line coverage is below 80% (only for projects that ship the script).
-      - name: Check coverage threshold (80%)
+      # One coverage report per test project, or the job fails (a project that silently collected nothing is a failure).
+      - name: Require a coverage report for every test project
         run: |
-          if [ -x ./scripts/check-coverage.sh ]; then ./scripts/check-coverage.sh 80
-          else echo "No scripts/check-coverage.sh here; skipping coverage gate."; fi
+          tests=$(find . -name '*.csproj' -path '*Tests*' -not -path '*/obj/*' | wc -l | tr -d ' ')
+          reports=$(find TestResults -name 'coverage.cobertura.xml' | wc -l | tr -d ' ')
+          echo "test projects: $tests, coverage reports: $reports"
+          [ "$tests" -gt 0 ] || { echo "::error::No test projects found."; exit 1; }
+          [ "$reports" -ge "$tests" ] || { echo "::error::Coverage report missing: $reports reports for $tests test projects."; exit 1; }
+
+      # Fails the job when merged line coverage is below the minimum.
+      - name: Check coverage threshold (${{ env.COVERAGE_MIN }}%)
+        run: ./scripts/check-coverage.sh "${{ env.COVERAGE_MIN }}"
 
       # always(): the results are most useful when something failed.
       - name: Upload test results
@@ -147,7 +166,7 @@ jobs:
   build-test:
     name: build-test
     needs: [detect, test]
-    if: always()            # report even when a test leg failed or was skipped
+    if: always()            # report even when a test leg failed
     runs-on: ubuntu-latest
     steps:
       - name: All changed projects passed
@@ -158,5 +177,5 @@ jobs:
           echo "detect-changed-projects: $DETECT"
           echo "test (all changed projects): $TEST"
           [ "$DETECT" = success ] || { echo "::error::Change detection failed."; exit 1; }
-          # skipped = no task folder changed, nothing to test
-          [ "$TEST" = success ] || [ "$TEST" = skipped ] || { echo "::error::A project failed its tests or coverage gate."; exit 1; }
+          # skipped is a failure too: the test + coverage job must have actually run.
+          [ "$TEST" = success ] || { echo "::error::Tests or the coverage gate failed (or did not run): $TEST"; exit 1; }
