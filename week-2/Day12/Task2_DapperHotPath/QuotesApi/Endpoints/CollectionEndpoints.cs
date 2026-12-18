@@ -75,6 +75,16 @@ public static class CollectionEndpoints
             return quotes is null ? Results.NotFound() : Results.Ok(quotes);
         });
 
+        // Same read as /quotes, answered by the Dapper handler. Kept side by side so the two can be timed against each other.
+        group.MapGet("/{id:guid}/quotes-dapper", async Task<IResult> (
+            Guid id,
+            ISender sender,
+            CancellationToken ct) =>
+        {
+            var quotes = await sender.Send(new GetCollectionQuotesDapperQuery(id), ct);
+            return quotes is null ? Results.NotFound() : Results.Ok(quotes);
+        });
+
         group.MapDelete("/{id:guid}", async Task<IResult> (
             Guid id,
             ISender sender,
