@@ -1,3 +1,4 @@
+using MediatR;
 using Microsoft.EntityFrameworkCore;
 using QuotesApi.Data;
 using QuotesApi.Infrastructure.Observability;
@@ -5,7 +6,7 @@ using QuotesApi.Infrastructure.Observability;
 namespace QuotesApi.Application.Collections.Queries;
 
 /// <summary>A query is only data too: "give me the quotes of that collection".</summary>
-public sealed record GetCollectionQuotesQuery(Guid CollectionId);
+public sealed record GetCollectionQuotesQuery(Guid CollectionId) : IRequest<IReadOnlyList<CollectionQuoteView>?>;
 
 /// <summary>The read model: exactly the four fields the screen needs, not the Quote entity.</summary>
 public sealed record CollectionQuoteView(int Id, string Author, string Text, DateTime AddedAt);
@@ -16,9 +17,10 @@ public sealed record CollectionQuoteView(int Id, string Author, string Text, Dat
 /// Quotes deleted since they were added drop out of the join through the global soft-delete filter.
 /// </summary>
 public sealed class GetCollectionQuotesHandler(QuotesDbContext db)
+    : IRequestHandler<GetCollectionQuotesQuery, IReadOnlyList<CollectionQuoteView>?>
 {
     /// <summary>The quotes in the order they were added, or null when the collection does not exist (404).</summary>
-    public async Task<IReadOnlyList<CollectionQuoteView>?> HandleAsync(GetCollectionQuotesQuery query, CancellationToken ct)
+    public async Task<IReadOnlyList<CollectionQuoteView>?> Handle(GetCollectionQuotesQuery query, CancellationToken ct)
     {
         using var activity = Telemetry.Source.StartActivity("get-collection-quotes");
         activity?.SetTag("collection.id", query.CollectionId);

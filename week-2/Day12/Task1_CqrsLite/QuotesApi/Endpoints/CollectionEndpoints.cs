@@ -1,14 +1,14 @@
 using System.Security.Claims;
-using QuotesApi.Application;
+using MediatR;
 using QuotesApi.Application.Collections.Commands;
 using QuotesApi.Application.Collections.Queries;
 using QuotesApi.Authorization;
-using QuotesApi.Domain.Collections;
 
 namespace QuotesApi.Endpoints;
 
 /// <summary>
-/// Endpoints only translate HTTP to a CollectionService call and back. The CancellationToken
+/// Endpoints only translate HTTP to a MediatR command (write) or query (read) and back.
+/// After a command the endpoint asks a query for the response body: commands return no aggregate. The CancellationToken
 /// parameter is bound to HttpContext.RequestAborted, so a client disconnect cancels the work
 /// all the way down to the SQL command. Invariant violations surface as DomainException and
 /// are mapped by DomainExceptionHandler; a cancelled request ends with 499 (see Program.cs).
@@ -22,7 +22,7 @@ public static class CollectionEndpoints
         group.MapPost("/", async Task<IResult> (
             CreateCollectionRequest request,
             ClaimsPrincipal user,
-            CollectionService service,
+            ISender sender,
             CancellationToken ct) =>
         {
             // The owner is the caller. It is never taken from the request body.
@@ -32,56 +32,76 @@ public static class CollectionEndpoints
                 return Results.Problem(statusCode: StatusCodes.Status403Forbidden, title: "The token has no subject to own a collection.");
             }
 
-            var collection = await service.CreateAsync(request.Name, owner, ct);
-            return Results.Created($"/api/collections/{collection.Id}", CollectionResponse.From(collection));
+            var id = await sender.Send(new CreateCollectionCommand(request.Name, owner), ct);
+            var view = await sender.Send(new GetCollectionQuery(id), ct);
+            return Results.Created($"/api/collections/{id}", CollectionResponse.From(view!));
         }).RequireAuthorization(Policies.CanEditQuotes);
+
+        // READ: the caller's own collections, one page at a time (GetMyCollectionsQuery, a LINQ read model).
+        group.MapGet("/", async Task<IResult> (
+            ClaimsPrincipal user,
+            ISender sender,
+            CancellationToken ct,
+            int page = 1,
+            int size = 10) =>
+        {
+            var owner = user.GetOwnerKey();
+            if (owner is null)
+            {
+                return Results.Problem(statusCode: StatusCodes.Status403Forbidden, title: "The token has no subject.");
+            }
+
+            var result = await sender.Send(new GetMyCollectionsQuery(owner, Math.Max(page, 1), Math.Clamp(size, 1, 50)), ct);
+            return Results.Ok(result);
+        }).RequireAuthorization();
 
         group.MapGet("/{id:guid}", async Task<IResult> (
             Guid id,
-            CollectionService service,
+            ISender sender,
             CancellationToken ct) =>
         {
-            var collection = await service.GetAsync(id, ct);
-            return collection is null
+            var view = await sender.Send(new GetCollectionQuery(id), ct);
+            return view is null
                 ? Results.NotFound()
-                : Results.Ok(CollectionResponse.From(collection));
+                : Results.Ok(CollectionResponse.From(view));
         });
 
         group.MapGet("/{id:guid}/quotes", async Task<IResult> (
             Guid id,
-            GetCollectionQuotesHandler handler,
+            ISender sender,
             CancellationToken ct) =>
         {
-            var quotes = await handler.HandleAsync(new GetCollectionQuotesQuery(id), ct);
+            var quotes = await sender.Send(new GetCollectionQuotesQuery(id), ct);
             return quotes is null ? Results.NotFound() : Results.Ok(quotes);
         });
 
         group.MapDelete("/{id:guid}", async Task<IResult> (
             Guid id,
-            CollectionService service,
+            ISender sender,
             CancellationToken ct) =>
         {
-            var deleted = await service.DeleteAsync(id, ct);
+            var deleted = await sender.Send(new DeleteCollectionCommand(id), ct);
             return deleted ? Results.NoContent() : Results.NotFound();
         }).RequireAuthorization(Policies.CanEditQuotes, Policies.CanModifyOwnCollection);
 
         group.MapPost("/{id:guid}/items", async Task<IResult> (
             Guid id,
             AddCollectionItemRequest request,
-            AddQuoteToCollectionHandler handler,
+            ISender sender,
             CancellationToken ct) =>
         {
-            var collection = await handler.HandleAsync(new AddQuoteToCollectionCommand(id, request.QuoteId), ct);
-            return Results.Ok(CollectionResponse.From(collection));
+            await sender.Send(new AddQuoteToCollectionCommand(id, request.QuoteId), ct);
+            var view = await sender.Send(new GetCollectionQuery(id), ct);
+            return Results.Ok(CollectionResponse.From(view!));
         }).RequireAuthorization(Policies.CanEditQuotes, Policies.CanModifyOwnCollection);
 
         group.MapDelete("/{id:guid}/items/{quoteId:int}", async Task<IResult> (
             Guid id,
             int quoteId,
-            CollectionService service,
+            ISender sender,
             CancellationToken ct) =>
         {
-            await service.RemoveItemAsync(id, quoteId, ct);
+            await sender.Send(new RemoveQuoteFromCollectionCommand(id, quoteId), ct);
             return Results.NoContent();
         }).RequireAuthorization(Policies.CanEditQuotes, Policies.CanModifyOwnCollection);
 
@@ -100,11 +120,8 @@ public sealed record CollectionResponse(
     string Name,
     IReadOnlyList<CollectionItemResponse> Items)
 {
-    public static CollectionResponse From(Collection collection) => new(
-        collection.Id,
-        collection.Name,
-        collection.Items
-            .OrderBy(i => i.AddedAt)
-            .Select(i => new CollectionItemResponse(i.QuoteId, i.AddedAt))
-            .ToList());
+    public static CollectionResponse From(CollectionView view) => new(
+        view.Id,
+        view.Name,
+        view.Items.Select(i => new CollectionItemResponse(i.QuoteId, i.AddedAt)).ToList());
 }

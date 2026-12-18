@@ -58,10 +58,14 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ICollectionRepository, CollectionRepository>();
         services.AddScoped<QuoteDeletionService>();
         services.AddScoped<QuoteCreationService>();
-        services.AddScoped<CollectionService>();
         // CQRS-lite: one handler per use case. Command side changes state, query side only reads.
-        services.AddScoped<AddQuoteToCollectionHandler>();
-        services.AddScoped<GetCollectionQuotesHandler>();
+        // MediatR finds every IRequestHandler in this assembly. A pipeline behavior wraps EVERY request (cross-cutting code
+        // written once instead of in each handler).
+        services.AddMediatR(cfg =>
+        {
+            cfg.RegisterServicesFromAssemblyContaining<AddQuoteToCollectionCommand>();
+            cfg.AddOpenBehavior(typeof(RequestTimingBehavior<,>));
+        });
 
         // Transient: stateless and cheap, a new instance every time it is resolved.
         services.AddTransient<QuoteInputValidator>();

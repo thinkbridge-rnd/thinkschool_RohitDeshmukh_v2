@@ -75,6 +75,8 @@ public sealed class QuotesApiFactory : WebApplicationFactory<Program>
         // A developer's user-secrets may hold KeyVault:Uri. Tests must never read the real vault
         // (it would switch on App Insights with the real connection string), so blank it here.
         builder.UseSetting("KeyVault:Uri", "");
+        // SQL Server is the app's default engine; this factory swaps in in-memory SQLite below, so register SQLite.
+        builder.UseSetting("Database:Provider", "Sqlite");
         foreach (var (key, value) in Settings) builder.UseSetting(key, value);
         builder.ConfigureServices(services =>
         {

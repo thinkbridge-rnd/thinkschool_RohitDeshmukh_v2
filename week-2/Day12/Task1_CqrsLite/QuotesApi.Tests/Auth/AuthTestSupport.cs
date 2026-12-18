@@ -23,6 +23,8 @@ public static class AuthTestSupport
         builder.UseSetting("Jwt:SigningKey", signingKey ?? SigningKey);
         // Never read a real Key Vault from tests, even if the developer's user-secrets set KeyVault:Uri.
         builder.UseSetting("KeyVault:Uri", "");
+        // SQL Server is the app's default engine; these tests use a throwaway SQLite file, so say so.
+        builder.UseSetting("Database:Provider", "Sqlite");
         if (accessTokenMinutes is { } m) builder.UseSetting("Jwt:AccessTokenLifetime", TimeSpan.FromMinutes(m).ToString());
         return builder;
     }

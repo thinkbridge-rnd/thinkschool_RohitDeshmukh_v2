@@ -13,7 +13,7 @@ public class AddQuoteToCollectionHandlerTests
     private static readonly DateTimeOffset Now = new(2026, 12, 9, 10, 0, 0, TimeSpan.Zero);
 
     [Fact]
-    public async Task HandleAsync_ExistingQuote_StampsTheItemWithTheClockTimeAndSaves()
+    public async Task Handle_ExistingQuote_StampsTheItemWithTheClockTimeAndSaves()
     {
         // Arrange
         var collection = Collection.Create("Favourites", "local|1");
@@ -24,15 +24,15 @@ public class AddQuoteToCollectionHandlerTests
         var handler = new AddQuoteToCollectionHandler(collections, quotes, new FakeClock(Now), NullLogger<AddQuoteToCollectionHandler>.Instance);
 
         // Act
-        var updated = await handler.HandleAsync(new AddQuoteToCollectionCommand(collection.Id, 5), CancellationToken.None);
+        await handler.Handle(new AddQuoteToCollectionCommand(collection.Id, 5), CancellationToken.None);
 
         // Assert
-        updated.Items.Should().ContainSingle().Which.Should().Be(new CollectionItem(5, Now.UtcDateTime));
+        collection.Items.Should().ContainSingle().Which.Should().Be(new CollectionItem(5, Now.UtcDateTime));
         await collections.Received(1).UpdateAsync(collection, Arg.Any<CancellationToken>());
     }
 
     [Fact]
-    public async Task HandleAsync_UnknownQuote_ThrowsQuoteNotFoundAndSavesNothing()
+    public async Task Handle_UnknownQuote_ThrowsQuoteNotFoundAndSavesNothing()
     {
         // Arrange
         var collection = Collection.Create("Favourites", "local|1");
@@ -42,7 +42,7 @@ public class AddQuoteToCollectionHandlerTests
         var handler = new AddQuoteToCollectionHandler(collections, quotes, new FakeClock(Now), NullLogger<AddQuoteToCollectionHandler>.Instance);
 
         // Act
-        var act = () => handler.HandleAsync(new AddQuoteToCollectionCommand(collection.Id, 99), CancellationToken.None);
+        var act = () => handler.Handle(new AddQuoteToCollectionCommand(collection.Id, 99), CancellationToken.None);
 
         // Assert
         (await act.Should().ThrowAsync<DomainException>()).Which.Code.Should().Be(DomainErrorCode.QuoteNotFound);
@@ -51,7 +51,7 @@ public class AddQuoteToCollectionHandlerTests
     }
 
     [Fact]
-    public async Task HandleAsync_UnknownCollection_ThrowsCollectionNotFound()
+    public async Task Handle_UnknownCollection_ThrowsCollectionNotFound()
     {
         // Arrange
         var collections = Substitute.For<ICollectionRepository>();
@@ -59,14 +59,14 @@ public class AddQuoteToCollectionHandlerTests
         var handler = new AddQuoteToCollectionHandler(collections, quotes, new FakeClock(Now), NullLogger<AddQuoteToCollectionHandler>.Instance);
 
         // Act
-        var act = () => handler.HandleAsync(new AddQuoteToCollectionCommand(Guid.NewGuid(), 5), CancellationToken.None);
+        var act = () => handler.Handle(new AddQuoteToCollectionCommand(Guid.NewGuid(), 5), CancellationToken.None);
 
         // Assert
         (await act.Should().ThrowAsync<DomainException>()).Which.Code.Should().Be(DomainErrorCode.CollectionNotFound);
     }
 
     [Fact]
-    public async Task HandleAsync_QuoteAlreadyInTheCollection_ThrowsDuplicateQuote()
+    public async Task Handle_QuoteAlreadyInTheCollection_ThrowsDuplicateQuote()
     {
         // Arrange
         var collection = Collection.Create("Favourites", "local|1");
@@ -78,7 +78,7 @@ public class AddQuoteToCollectionHandlerTests
         var handler = new AddQuoteToCollectionHandler(collections, quotes, new FakeClock(Now), NullLogger<AddQuoteToCollectionHandler>.Instance);
 
         // Act
-        var act = () => handler.HandleAsync(new AddQuoteToCollectionCommand(collection.Id, 5), CancellationToken.None);
+        var act = () => handler.Handle(new AddQuoteToCollectionCommand(collection.Id, 5), CancellationToken.None);
 
         // Assert
         (await act.Should().ThrowAsync<DomainException>()).Which.Code.Should().Be(DomainErrorCode.DuplicateQuote);

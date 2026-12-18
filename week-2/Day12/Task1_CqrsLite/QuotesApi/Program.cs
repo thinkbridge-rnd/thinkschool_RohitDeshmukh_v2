@@ -132,6 +132,7 @@ app.UseAuthorization();
 app.MapAuthEndpoints();
 app.MapQuoteEndpoints();
 app.MapCollectionEndpoints();
+app.MapAuthorEndpoints();
 
 // Liveness + readiness in one: 200 "Healthy" only when the app is up AND can query its database.
 // Anonymous on purpose, so a container platform's probe can call it.
