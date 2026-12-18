@@ -1,0 +1,17 @@
+after for GET /api/slow/authors-with-quotes
+SQL Server 2022 (Docker), Debug build, 50,000 quotes, 500 authors, database QuotesDropP99. bombardier -c 4 -l.
+
+                                   p50        p99        SQL statements   page reads
+          (GROUP BY + index)       13.2 ms    21.6 ms    1                221
+
+  final run: -n 600 after 5 warm-up requests (60-request run gave p50 15.6 ms, p99 118 ms,
+  because with 60 requests p99 is just the single slowest request).
+  p99 : 21.6 ms. 60-request load: 118 ms
+
+PLANS
+  Compute Scalar <- Stream Aggregate(GROUP BY Author) <- Index Scan(IX_Quotes_Author_IsDeleted) ORDERED FORWARD,
+                       WHERE IsDeleted=0, 221 logical reads
+
+CHANGES
+  1. SlowEndpoints.cs: loop of 500 queries replaced by db.Quotes.GroupBy(q => q.Author).Select(g => new { author = g.Key, count = g.Count() })
+  2. QuotesDbContext.cs: entity.HasIndex(q => new { q.Author, q.IsDeleted }), migration AddQuoteAuthorIndex for SQL Server and SQLite
