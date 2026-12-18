@@ -1,0 +1,10 @@
+# 1) Collection-filtered run on the SQLite-based factory: 14 of 16 fail with 'Only a single database provider can be registered' (SqlServer + Sqlite both registered).
+#    Cause: the test factory still swaps in SQLite while the app now defaults to SQL Server. Not caused by this change; the tests fail before reaching collection code.
+
+Failed!  - Failed:    14, Passed:     2, Skipped:     0, Total:    16, Duration: 47 s - QuotesApi.Tests.Integration.dll (net10.0)
+
+# 2) SQL Server (Testcontainers) tests:
+Test run for /Users/print01/thinkschool/week-2/Day12/Task1_CqrsLite/QuotesApi.Tests.Integration/bin/Debug/net10.0/QuotesApi.Tests.Integration.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:    10, Skipped:     0, Total:    10, Duration: 30 s - QuotesApi.Tests.Integration.dll (net10.0)
