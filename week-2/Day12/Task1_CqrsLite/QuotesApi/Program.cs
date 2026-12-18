@@ -104,7 +104,7 @@ using (var scope = app.Services.CreateScope())
     var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
     var db = scope.ServiceProvider.GetRequiredService<QuotesDbContext>();
 
-    logger.LogInformation("Applying EF Core SQLite migrations on startup");
+    logger.LogInformation("Applying EF Core migrations on startup");
     // Ctrl+C during a slow migration should stop it, not wait for it to finish.
     await db.Database.MigrateAsync(app.Lifetime.ApplicationStopping);
 

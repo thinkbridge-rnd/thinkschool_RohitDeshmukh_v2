@@ -3,9 +3,6 @@ using QuotesApi.Domain.Collections;
 using QuotesApi.Infrastructure.Options;
 using QuotesApi.Infrastructure.Auth;
 using QuotesApi.Infrastructure.Http;
-using QuotesApi.Infrastructure.Observability;
-using QuotesApi.Infrastructure.Time;
-using QuotesApi.Domain.Quotes;
 using QuotesApi.Domain.Users;
 using QuotesApi.Repositories;
 
@@ -20,8 +17,6 @@ namespace QuotesApi.Application;
 /// </summary>
 public sealed class CollectionService(
     ICollectionRepository collections,
-    IQuoteRepository quotes,
-    IClock clock,
     ILogger<CollectionService> logger)
 {
     public async Task<Collection> CreateAsync(string? name, string? ownerId, CancellationToken ct)
@@ -39,51 +34,6 @@ public sealed class CollectionService(
 
     public Task<bool> DeleteAsync(Guid id, CancellationToken ct) =>
         collections.DeleteAsync(id, ct);
-
-    /// <summary>
-    /// The quotes in a collection, in the order they were added. Quotes deleted since they were added are left out.
-    /// Returns null when the collection does not exist.
-    /// </summary>
-    public async Task<IReadOnlyList<Quote>?> GetQuotesAsync(Guid id, CancellationToken ct)
-    {
-        using var activity = Telemetry.Source.StartActivity("get-collection-quotes");
-        activity?.SetTag("collection.id", id);
-
-        var collection = await collections.GetByIdAsync(id, ct);
-        if (collection is null)
-        {
-            return null;
-        }
-
-        var items = collection.Items.OrderBy(i => i.AddedAt).ToList();
-        activity?.SetTag("collection.item_count", items.Count);
-
-        var found = await quotes.GetByIdsAsync(items.Select(i => i.QuoteId).ToList(), ct);
-        var byId = found.ToDictionary(q => q.Id);
-
-        return items
-            .Where(i => byId.ContainsKey(i.QuoteId))
-            .Select(i => byId[i.QuoteId])
-            .ToList();
-
-    }
-
-    public async Task<Collection> AddItemAsync(Guid collectionId, int quoteId, CancellationToken ct)
-    {
-        var collection = await LoadAsync(collectionId, ct);
-
-        // Cross-aggregate check belongs in the application layer, not inside the aggregate.
-        if (await quotes.GetByIdAsync(quoteId, ct) is null)
-        {
-            throw new DomainException(DomainErrorCode.QuoteNotFound, $"Quote {quoteId} was not found.");
-        }
-
-        collection.AddItem(quoteId, clock.UtcNow.UtcDateTime);
-        await collections.UpdateAsync(collection, ct);
-
-        logger.LogInformation("Added quote {QuoteId} to collection {CollectionId}", quoteId, collectionId);
-        return collection;
-    }
 
     public async Task RemoveItemAsync(Guid collectionId, int quoteId, CancellationToken ct)
     {

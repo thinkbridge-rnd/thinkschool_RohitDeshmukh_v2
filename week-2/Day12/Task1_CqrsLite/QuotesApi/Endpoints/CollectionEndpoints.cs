@@ -1,5 +1,7 @@
 using System.Security.Claims;
 using QuotesApi.Application;
+using QuotesApi.Application.Collections.Commands;
+using QuotesApi.Application.Collections.Queries;
 using QuotesApi.Authorization;
 using QuotesApi.Domain.Collections;
 
@@ -47,10 +49,10 @@ public static class CollectionEndpoints
 
         group.MapGet("/{id:guid}/quotes", async Task<IResult> (
             Guid id,
-            CollectionService service,
+            GetCollectionQuotesHandler handler,
             CancellationToken ct) =>
         {
-            var quotes = await service.GetQuotesAsync(id, ct);
+            var quotes = await handler.HandleAsync(new GetCollectionQuotesQuery(id), ct);
             return quotes is null ? Results.NotFound() : Results.Ok(quotes);
         });
 
@@ -66,10 +68,10 @@ public static class CollectionEndpoints
         group.MapPost("/{id:guid}/items", async Task<IResult> (
             Guid id,
             AddCollectionItemRequest request,
-            CollectionService service,
+            AddQuoteToCollectionHandler handler,
             CancellationToken ct) =>
         {
-            var collection = await service.AddItemAsync(id, request.QuoteId, ct);
+            var collection = await handler.HandleAsync(new AddQuoteToCollectionCommand(id, request.QuoteId), ct);
             return Results.Ok(CollectionResponse.From(collection));
         }).RequireAuthorization(Policies.CanEditQuotes, Policies.CanModifyOwnCollection);
 
