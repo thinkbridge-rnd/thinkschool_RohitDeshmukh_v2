@@ -1,0 +1,80 @@
+[info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand ("3"ms) [Parameters=["@id='?' (DbType = Guid)"], CommandType='Text', CommandTimeout='30']
+      SELECT [c1].[Id], [c1].[Name], [c1].[OwnerId], [c1].[Version], [c0].[CollectionId], [c0].[QuoteId], [c0].[AddedAt]
+      FROM (
+          SELECT TOP(1) [c].[Id], [c].[Name], [c].[OwnerId], [c].[Version]
+          FROM [Collections] AS [c]
+          WHERE [c].[Id] = @id
+      ) AS [c1]
+      LEFT JOIN [CollectionItems] AS [c0] ON [c1].[Id] = [c0].[CollectionId]
+      ORDER BY [c1].[Id], [c0].[CollectionId]
+
+11:38:55 INF] eb94381dea0445d0c29d036526bcadde Microsoft.EntityFrameworkCore.Database.Command: Executed DbCommand (3ms) [Parameters=[@id='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']
+SELECT [c1].[Id], [c1].[Name], [c1].[OwnerId], [c1].[Version], [c0].[CollectionId], [c0].[QuoteId], [c0].[AddedAt]
+FROM (
+    SELECT TOP(1) [c].[Id], [c].[Name], [c].[OwnerId], [c].[Version]
+    FROM [Collections] AS [c]
+    WHERE [c].[Id] = @id
+) AS [c1]
+LEFT JOIN [CollectionItems] AS [c0] ON [c1].[Id] = [c0].[CollectionId]
+ORDER BY [c1].[Id], [c0].[CollectionId]
+
+[info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand ("26"ms) [Parameters=["@ids1='?' (DbType = Int32), @ids2='?' (DbType = Int32), @ids3='?' (DbType = Int32)"], CommandType='Text', CommandTimeout='30']
+      SELECT [q].[Id], [q].[Author], [q].[CreatedAt], [q].[IsDeleted], [q].[OwnerId], [q].[Text]
+      FROM [Quotes] AS [q]
+      WHERE [q].[IsDeleted] = CAST(0 AS bit) AND [q].[Id] IN (@ids1, @ids2, @ids3)
+
+11:38:55 INF] eb94381dea0445d0c29d036526bcadde Microsoft.EntityFrameworkCore.Database.Command: Executed DbCommand (26ms) [Parameters=[@ids1='?' (DbType = Int32), @ids2='?' (DbType = Int32), @ids3='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT [q].[Id], [q].[Author], [q].[CreatedAt], [q].[IsDeleted], [q].[OwnerId], [q].[Text]
+FROM [Quotes] AS [q]
+WHERE [q].[IsDeleted] = CAST(0 AS bit) AND [q].[Id] IN (@ids1, @ids2, @ids3)
+
+[info: QuotesApi.Repositories.QuoteRepository[0]
+      Fetched 3 quotes for 3 requested ids
+
+11:38:55 INF] eb94381dea0445d0c29d036526bcadde QuotesApi.Repositories.QuoteRepository: Fetched 3 quotes for 3 requested ids
+
+[11:38:55 INF] info: Serilog.AspNetCore.RequestLoggingMiddleware[0]
+      HTTP "GET" "/api/collections/48fa3028-c86b-4f01-ad89-dfae6014e150/quotes" responded 200 in 153.4237 ms
+eb94381dea0445d0c29d036526bcadde Serilog.AspNetCore.RequestLoggingMiddleware: HTTP GET /api/collections/48fa3028-c86b-4f01-ad89-dfae6014e150/quotes responded 200 in 153.4237 ms
+
+[11:38:55 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand ("2"ms) [Parameters=["@id='?' (DbType = Guid)"], CommandType='Text', CommandTimeout='30']
+      SELECT [c1].[Id], [c1].[Name], [c1].[OwnerId], [c1].[Version], [c0].[CollectionId], [c0].[QuoteId], [c0].[AddedAt]
+      FROM (
+          SELECT TOP(1) [c].[Id], [c].[Name], [c].[OwnerId], [c].[Version]
+          FROM [Collections] AS [c]
+          WHERE [c].[Id] = @id
+      ) AS [c1]
+      LEFT JOIN [CollectionItems] AS [c0] ON [c1].[Id] = [c0].[CollectionId]
+      ORDER BY [c1].[Id], [c0].[CollectionId]
+
+INF] 7d5ef448c2f564c7a6da2f8702cf2574 Microsoft.EntityFrameworkCore.Database.Command: Executed DbCommand (2ms) [Parameters=[@id='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']
+SELECT [c1].[Id], [c1].[Name], [c1].[OwnerId], [c1].[Version], [c0].[CollectionId], [c0].[QuoteId], [c0].[AddedAt]
+FROM (
+    SELECT TOP(1) [c].[Id], [c].[Name], [c].[OwnerId], [c].[Version]
+    FROM [Collections] AS [c]
+    WHERE [c].[Id] = @id
+) AS [c1]
+LEFT JOIN [CollectionItems] AS [c0] ON [c1].[Id] = [c0].[CollectionId]
+ORDER BY [c1].[Id], [c0].[CollectionId]
+
+[info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand ("1"ms) [Parameters=["@ids1='?' (DbType = Int32), @ids2='?' (DbType = Int32), @ids3='?' (DbType = Int32)"], CommandType='Text', CommandTimeout='30']
+      SELECT [q].[Id], [q].[Author], [q].[CreatedAt], [q].[IsDeleted], [q].[OwnerId], [q].[Text]
+      FROM [Quotes] AS [q]
+      WHERE [q].[IsDeleted] = CAST(0 AS bit) AND [q].[Id] IN (@ids1, @ids2, @ids3)
+
+11:38:55 INF] 7d5ef448c2f564c7a6da2f8702cf2574 Microsoft.EntityFrameworkCore.Database.Command: Executed DbCommand (1ms) [Parameters=[@ids1='?' (DbType = Int32), @ids2='?' (DbType = Int32), @ids3='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+SELECT [q].[Id], [q].[Author], [q].[CreatedAt], [q].[IsDeleted], [q].[OwnerId], [q].[Text]
+FROM [Quotes] AS [q]
+WHERE [q].[IsDeleted] = CAST(0 AS bit) AND [q].[Id] IN (@ids1, @ids2, @ids3)
+
+[11:38:55 INF] 7d5ef448c2f564c7a6da2f8702cf2574 QuotesApi.Repositories.QuoteRepository: Fetched 3 quotes for 3 requested ids
+info: QuotesApi.Repositories.QuoteRepository[0]
+      Fetched 3 quotes for 3 requested ids
+
+[11:38:55 INF] 7d5ef448c2f564c7a6da2f8702cf2574 Serilog.AspNetCore.RequestLoggingMiddleware: HTTP GET /api/collections/48fa3028-c86b-4f01-ad89-dfae6014e150/quotes responded 200 in 5.1194 ms
+info: Serilog.AspNetCore.RequestLoggingMiddleware[0]
+      HTTP "GET" "/api/collections/48fa3028-c86b-4f01-ad89-dfae6014e150/quotes" responded 200 in 5.1194 ms

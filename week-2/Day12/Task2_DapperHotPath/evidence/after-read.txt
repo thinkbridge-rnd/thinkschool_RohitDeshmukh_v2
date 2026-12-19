@@ -1,0 +1,20 @@
+# AFTER: GET /api/collections/{id}/quotes (3 quotes in the collection). Captured on a throwaway SQL Server.
+# DbCommands executed for this request: 1
+
+[12:11:06 INF] bc17830bb139404657af4142e4bc8322 Microsoft.EntityFrameworkCore.Database.Command: Executed DbCommand (29ms) [Parameters=[@id='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']
+SELECT [q0].[Id], [q0].[Author], [q0].[Text], [c0].[AddedAt]
+FROM [Collections] AS [c]
+INNER JOIN [CollectionItems] AS [c0] ON [c].[Id] = [c0].[CollectionId]
+INNER JOIN (
+    SELECT [q].[Id], [q].[Author], [q].[Text]
+    FROM [Quotes] AS [q]
+    WHERE [q].[IsDeleted] = CAST(0 AS bit)
+) AS [q0] ON [c0].[QuoteId] = [q0].[Id]
+WHERE [c].[Id] = @id
+ORDER BY [c0].[AddedAt]
+
+# Response (200):
+[{"id":1,"author":"Ada","text":"Quote by Ada","addedAt":"2026-12-18T06:41:04.950585Z"},{"id":2,"author":"Grace","text":"Quote by Grace","addedAt":"2026-12-18T06:41:05.114674Z"},{"id":3,"author":"Linus","text":"Quote by Linus","addedAt":"2026-12-18T06:41:05.17265Z"}]
+GET -> 200
+
+# Empty collection -> 200 []; unknown id -> 404 (checked with curl)
