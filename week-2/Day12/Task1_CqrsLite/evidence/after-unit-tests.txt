@@ -1,0 +1,10 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  QuotesApi -> /Users/print01/thinkschool/week-2/Day12/Task1_CqrsLite/QuotesApi/bin/Debug/net10.0/QuotesApi.dll
+  QuotesApi.Tests.Unit -> /Users/print01/thinkschool/week-2/Day12/Task1_CqrsLite/QuotesApi.Tests.Unit/bin/Debug/net10.0/QuotesApi.Tests.Unit.dll
+Test run for /Users/print01/thinkschool/week-2/Day12/Task1_CqrsLite/QuotesApi.Tests.Unit/bin/Debug/net10.0/QuotesApi.Tests.Unit.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:    14, Skipped:     0, Total:    14, Duration: 123 ms - QuotesApi.Tests.Unit.dll (net10.0)
+
+Passed!  - Failed:     0, Passed:   110, Skipped:     0, Total:   110, Duration: 3 s - QuotesApi.Tests.Unit.dll (net10.0)
