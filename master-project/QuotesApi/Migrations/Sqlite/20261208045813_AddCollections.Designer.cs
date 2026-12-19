@@ -8,9 +8,9 @@ using QuotesApi.Data;
 
 #nullable disable
 
-namespace QuotesApi.Migrations
+namespace QuotesApi.Migrations.Sqlite
 {
-    [DbContext(typeof(QuotesDbContext))]
+    [DbContext(typeof(SqliteQuotesDbContext))]
     [Migration("20261208045813_AddCollections")]
     partial class AddCollections
     {

@@ -32,10 +32,10 @@ public sealed class CollectionCancellationTests : IAsyncLifetime
     {
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
-            builder.UseTestJwt().UseSetting("ConnectionStrings:DefaultConnection", $"Data Source={_dbPath}");
+            builder.UseTestJwt().UseSetting("Database:Provider", "Sqlite").UseSetting("ConnectionStrings:DefaultConnection", $"Data Source={_dbPath}");
             builder.ConfigureServices(services =>
             {
-                services.ConfigureDbContext<QuotesDbContext>(options => options.AddInterceptors(_interceptor));
+                services.ConfigureDbContext<SqliteQuotesDbContext>(options => options.AddInterceptors(_interceptor));
                 services.AddSingleton(_recorder);
                 services.AddSingleton<IStartupFilter, ResponseStatusRecorder.StartupFilter>();
             });

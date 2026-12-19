@@ -2,7 +2,7 @@
 
 #nullable disable
 
-namespace QuotesApi.Migrations
+namespace QuotesApi.Migrations.Sqlite
 {
     /// <inheritdoc />
     public partial class AddQuoteOwnershipAndScopes : Migration

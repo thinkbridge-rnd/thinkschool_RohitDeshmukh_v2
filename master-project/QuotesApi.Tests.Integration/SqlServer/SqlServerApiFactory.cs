@@ -43,6 +43,8 @@ public sealed class SqlServerApiFactory : WebApplicationFactory<Program>
     {
         builder.UseSetting("Database:Provider", "SqlServer");
         builder.UseSetting("ConnectionStrings:DefaultConnection", DatabaseConnectionString);
+        // The container has its own password; a Database:Password from user-secrets or appsettings must not override it.
+        builder.UseSetting("Database:Password", new SqlConnectionStringBuilder(_serverConnectionString).Password);
         builder.UseSetting("Jwt:SigningKey", _jwtKey);
         builder.UseSetting("KeyVault:Uri", ""); // never the real vault from tests
         builder.ConfigureServices(services =>

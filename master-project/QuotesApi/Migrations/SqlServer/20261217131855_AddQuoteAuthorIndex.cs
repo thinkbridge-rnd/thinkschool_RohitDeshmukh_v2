@@ -2,27 +2,25 @@
 
 #nullable disable
 
-namespace QuotesApi.Migrations
+namespace QuotesApi.Migrations.SqlServer
 {
     /// <inheritdoc />
-    public partial class QuoteSoftDelete : Migration
+    public partial class AddQuoteAuthorIndex : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AddColumn<bool>(
-                name: "IsDeleted",
+            migrationBuilder.CreateIndex(
+                name: "IX_Quotes_Author_IsDeleted",
                 table: "Quotes",
-                type: "INTEGER",
-                nullable: false,
-                defaultValue: false);
+                columns: new[] { "Author", "IsDeleted" });
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropColumn(
-                name: "IsDeleted",
+            migrationBuilder.DropIndex(
+                name: "IX_Quotes_Author_IsDeleted",
                 table: "Quotes");
         }
     }

@@ -5,8 +5,6 @@ VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "QuotesApi", "QuotesApi\QuotesApi.csproj", "{5AAC5FCD-1BB7-4BB2-88B9-D652C03B3640}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "QuotesApi.Migrations.SqlServer", "QuotesApi.Migrations.SqlServer\QuotesApi.Migrations.SqlServer.csproj", "{6B856554-EE7E-4053-AC6C-6DB0DD12C0B2}"
-EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "QuotesApi.Tests", "QuotesApi.Tests\QuotesApi.Tests.csproj", "{594E3E87-0990-448B-8334-15827485D170}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "QuotesApi.Tests.Unit", "QuotesApi.Tests.Unit\QuotesApi.Tests.Unit.csproj", "{DBC13EB0-0F99-424C-97F7-DEF9ECB0BC3A}"
@@ -37,18 +35,6 @@ Global
 		{5AAC5FCD-1BB7-4BB2-88B9-D652C03B3640}.Release|x64.Build.0 = Release|Any CPU
 		{5AAC5FCD-1BB7-4BB2-88B9-D652C03B3640}.Release|x86.ActiveCfg = Release|Any CPU
 		{5AAC5FCD-1BB7-4BB2-88B9-D652C03B3640}.Release|x86.Build.0 = Release|Any CPU
-		{6B856554-EE7E-4053-AC6C-6DB0DD12C0B2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{6B856554-EE7E-4053-AC6C-6DB0DD12C0B2}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{6B856554-EE7E-4053-AC6C-6DB0DD12C0B2}.Debug|x64.ActiveCfg = Debug|Any CPU
-		{6B856554-EE7E-4053-AC6C-6DB0DD12C0B2}.Debug|x64.Build.0 = Debug|Any CPU
-		{6B856554-EE7E-4053-AC6C-6DB0DD12C0B2}.Debug|x86.ActiveCfg = Debug|Any CPU
-		{6B856554-EE7E-4053-AC6C-6DB0DD12C0B2}.Debug|x86.Build.0 = Debug|Any CPU
-		{6B856554-EE7E-4053-AC6C-6DB0DD12C0B2}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{6B856554-EE7E-4053-AC6C-6DB0DD12C0B2}.Release|Any CPU.Build.0 = Release|Any CPU
-		{6B856554-EE7E-4053-AC6C-6DB0DD12C0B2}.Release|x64.ActiveCfg = Release|Any CPU
-		{6B856554-EE7E-4053-AC6C-6DB0DD12C0B2}.Release|x64.Build.0 = Release|Any CPU
-		{6B856554-EE7E-4053-AC6C-6DB0DD12C0B2}.Release|x86.ActiveCfg = Release|Any CPU
-		{6B856554-EE7E-4053-AC6C-6DB0DD12C0B2}.Release|x86.Build.0 = Release|Any CPU
 		{594E3E87-0990-448B-8334-15827485D170}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{594E3E87-0990-448B-8334-15827485D170}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{594E3E87-0990-448B-8334-15827485D170}.Debug|x64.ActiveCfg = Debug|Any CPU

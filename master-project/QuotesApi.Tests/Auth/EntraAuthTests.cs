@@ -38,7 +38,7 @@ public sealed class EntraAuthTests : IAsyncLifetime
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseTestJwt()
-                .UseSetting("ConnectionStrings:DefaultConnection", $"Data Source={_dbPath}")
+                .UseSetting("Database:Provider", "Sqlite").UseSetting("ConnectionStrings:DefaultConnection", $"Data Source={_dbPath}")
                 .UseSetting("Entra:TenantId", TenantId)
                 .UseSetting("Entra:Audience", Audience);
 

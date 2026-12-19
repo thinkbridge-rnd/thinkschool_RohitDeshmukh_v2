@@ -2,28 +2,28 @@
 
 #nullable disable
 
-namespace QuotesApi.Migrations
+namespace QuotesApi.Migrations.Sqlite
 {
     /// <inheritdoc />
-    public partial class AddCollectionVersion : Migration
+    public partial class QuoteSoftDelete : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AddColumn<int>(
-                name: "Version",
-                table: "Collections",
+            migrationBuilder.AddColumn<bool>(
+                name: "IsDeleted",
+                table: "Quotes",
                 type: "INTEGER",
                 nullable: false,
-                defaultValue: 0);
+                defaultValue: false);
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropColumn(
-                name: "Version",
-                table: "Collections");
+                name: "IsDeleted",
+                table: "Quotes");
         }
     }
 }

@@ -8,11 +8,11 @@ using QuotesApi.Data;
 
 #nullable disable
 
-namespace QuotesApi.Migrations
+namespace QuotesApi.Migrations.Sqlite
 {
-    [DbContext(typeof(QuotesDbContext))]
-    [Migration("20261208051337_WidenCollectionNameStorage")]
-    partial class WidenCollectionNameStorage
+    [DbContext(typeof(SqliteQuotesDbContext))]
+    [Migration("20261208052550_AddCollectionVersion")]
+    partial class AddCollectionVersion
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -34,6 +34,10 @@ namespace QuotesApi.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("TEXT");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
 

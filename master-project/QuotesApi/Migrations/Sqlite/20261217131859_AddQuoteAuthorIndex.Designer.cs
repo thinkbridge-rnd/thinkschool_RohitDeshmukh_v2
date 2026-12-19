@@ -8,11 +8,11 @@ using QuotesApi.Data;
 
 #nullable disable
 
-namespace QuotesApi.Migrations
+namespace QuotesApi.Migrations.Sqlite
 {
-    [DbContext(typeof(QuotesDbContext))]
-    [Migration("20261209041200_AddQuoteOwnershipAndScopes")]
-    partial class AddQuoteOwnershipAndScopes
+    [DbContext(typeof(SqliteQuotesDbContext))]
+    [Migration("20261217131859_AddQuoteAuthorIndex")]
+    partial class AddQuoteAuthorIndex
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -77,6 +77,8 @@ namespace QuotesApi.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CreatedAt");
+
+                    b.HasIndex("Author", "IsDeleted");
 
                     b.ToTable("Quotes", (string)null);
                 });
