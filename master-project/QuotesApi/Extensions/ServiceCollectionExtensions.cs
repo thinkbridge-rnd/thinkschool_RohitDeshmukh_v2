@@ -16,8 +16,8 @@ public static class ServiceCollectionExtensions
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        // Database:Provider picks the engine. SQLite stays the default (zero install, and what the container uses);
-        // SQL Server is opt-in with Database:Provider=SqlServer. CI runs the integration tests on SQL Server.
+        // Database:Provider picks the engine. appsettings.json sets SqlServer (local Docker SQL Server and Azure SQL in the
+        // deployed app); SQLite is only the fallback when nothing is configured. CI runs the integration tests on SQL Server.
         var provider = configuration["Database:Provider"] ?? DatabaseProviders.Sqlite;
         var connectionString = provider == DatabaseProviders.SqlServer
             ? DatabaseProviders.SqlServerConnectionString(configuration)
