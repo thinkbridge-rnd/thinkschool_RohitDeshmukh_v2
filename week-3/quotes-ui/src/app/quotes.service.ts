@@ -14,4 +14,9 @@ export class QuotesService {
     const params = new HttpParams().set('page', page).set('size', size);
     return this.http.get<Quote[]>('/api/quotes', { params });
   }
+
+  /** GET /api/quotes/{id} -> Quote. The API answers 404 with an empty body when the id does not exist. */
+  getQuote(id: number): Observable<Quote> {
+    return this.http.get<Quote>(`/api/quotes/${id}`);
+  }
 }

@@ -10,9 +10,11 @@
         }
       </select>
     </label>
-    <button type="button" (click)="previous()" [disabled]="page() === 1">Previous</button>
-    <span class="page" aria-live="polite">Page {{ page() }}</span>
-    <button type="button" (click)="next()" [disabled]="!hasNext()">Next</button>
+    <div class="pager">
+      <button type="button" (click)="previous()" [disabled]="page() === 1">Previous</button>
+      <span class="page" aria-live="polite">Page {{ page() }}</span>
+      <button type="button" (click)="next()" [disabled]="!hasNext()">Next</button>
+    </div>
   </div>
 
   @switch (state().status) {
@@ -37,9 +39,14 @@
         </p>
         <ul>
           @for (quote of quotes(); track quote.id) {
-            <li>
+            <li [class.selected]="quote.id === selectedId()">
               <blockquote>{{ quote.text }}</blockquote>
-              <cite>{{ quote.author }}</cite>
+              <div class="meta">
+                <cite>{{ quote.author }}</cite>
+                <button type="button" (click)="quoteSelected.emit(quote.id)" [attr.aria-pressed]="quote.id === selectedId()">
+                  View #{{ quote.id }}
+                </button>
+              </div>
             </li>
           }
         </ul>

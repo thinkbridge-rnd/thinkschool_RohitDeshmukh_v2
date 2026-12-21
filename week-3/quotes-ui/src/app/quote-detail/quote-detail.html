@@ -1,0 +1,24 @@
+<section aria-labelledby="detail-heading" class="detail">
+  <h2 id="detail-heading">Quote detail</h2>
+
+  @switch (state().status) {
+    @case ('idle') {
+      <p>Select a quote from the list to see it here.</p>
+    }
+    @case ('loading') {
+      <p role="status">Loading quote…</p>
+    }
+    @case ('error') {
+      <div role="alert" class="error">
+        <p>{{ errorMessage() }}</p>
+        <button type="button" (click)="retry()">Try again</button>
+      </div>
+    }
+    @case ('loaded') {
+      @if (quote(); as q) {
+        <blockquote>{{ q.text }}</blockquote>
+        <p><cite>{{ q.author }}</cite> (quote #{{ q.id }})</p>
+      }
+    }
+  }
+</section>

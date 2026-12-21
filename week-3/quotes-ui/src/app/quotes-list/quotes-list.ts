@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
@@ -32,6 +32,10 @@ function toErrorMessage(error: unknown): string {
 export class QuotesList {
   private readonly quotesService = inject(QuotesService);
   private readonly title = inject(Title);
+
+  // ---- Talking to the parent: the list does not know about the detail panel, it only reports clicks ----------
+  readonly selectedId = input<number | null>(null); // which quote the parent has open (to highlight it)
+  readonly quoteSelected = output<number>(); // emitted with the quote id when "View" is clicked
 
   // ---- State: the only things the user can change -------------------------------------------------------------
   protected readonly page = signal(1);
