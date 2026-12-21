@@ -1,0 +1,8 @@
+{
+  "/api": {
+    // "target": "http://quotes-api.gentlebeach-bc7f03ed.centralindia.azurecontainerapps.io"
+    "target": "http://localhost:5071",
+    "secure": false,
+    "changeOrigin": true
+  }
+}

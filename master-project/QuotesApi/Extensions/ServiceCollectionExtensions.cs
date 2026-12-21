@@ -16,29 +16,26 @@ public static class ServiceCollectionExtensions
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        var connectionString = configuration.GetConnectionString("DefaultConnection")
-            ?? "Data Source=quotes.db";
-
-        // Database:Provider picks the engine. SQLite stays the default so local dev needs nothing installed;
-        // CI runs the integration tests against a real SQL Server container (see QuotesApi.Tests.Integration).
+        // Database:Provider picks the engine. appsettings.json sets SqlServer (local Docker SQL Server and Azure SQL in the
+        // deployed app); SQLite is only the fallback when nothing is configured. CI runs the integration tests on SQL Server.
         var provider = configuration["Database:Provider"] ?? DatabaseProviders.Sqlite;
-        services.AddDbContext<QuotesDbContext>(options =>
+        var connectionString = provider == DatabaseProviders.SqlServer
+            ? DatabaseProviders.SqlServerConnectionString(configuration)
+            : configuration.GetConnectionString("DefaultConnection") ?? "Data Source=quotes.db";
+
+        // Everything asks DI for QuotesDbContext; the provider decides which subclass (and so which migrations) it gets.
+        switch (provider)
         {
-            switch (provider)
-            {
-                case DatabaseProviders.Sqlite:
-                    options.UseSqlite(connectionString);
-                    break;
-                case DatabaseProviders.SqlServer:
-                    // SQL Server has its own migrations, kept in a separate assembly so the two sets never mix.
-                    options.UseSqlServer(connectionString, sql =>
-                        sql.MigrationsAssembly(DatabaseProviders.SqlServerMigrationsAssembly));
-                    break;
-                default:
-                    throw new InvalidOperationException(
-                        $"Unknown Database:Provider '{provider}'. Use '{DatabaseProviders.Sqlite}' or '{DatabaseProviders.SqlServer}'.");
-            }
-        });
+            case DatabaseProviders.Sqlite:
+                services.AddDbContext<QuotesDbContext, SqliteQuotesDbContext>(o => o.UseSqlite(connectionString));
+                break;
+            case DatabaseProviders.SqlServer:
+                services.AddDbContext<QuotesDbContext, SqlServerQuotesDbContext>(o => o.UseSqlServer(connectionString));
+                break;
+            default:
+                throw new InvalidOperationException(
+                    $"Unknown Database:Provider '{provider}'. Use '{DatabaseProviders.Sqlite}' or '{DatabaseProviders.SqlServer}'.");
+        }
 
         // Paging limits for GET /api/quotes. Validated at startup (ValidateOnStart) and again whenever a new
         // value is read, which with IOptionsSnapshot means on the first request after appsettings.json changes.

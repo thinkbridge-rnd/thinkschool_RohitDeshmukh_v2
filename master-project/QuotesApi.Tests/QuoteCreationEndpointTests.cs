@@ -21,7 +21,7 @@ public sealed class QuoteCreationEndpointTests : IAsyncLifetime
     public async Task InitializeAsync()
     {
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
-            builder.UseTestJwt().UseSetting("ConnectionStrings:DefaultConnection", $"Data Source={_dbPath}"));
+            builder.UseTestJwt().UseSetting("Database:Provider", "Sqlite").UseSetting("ConnectionStrings:DefaultConnection", $"Data Source={_dbPath}"));
         _client = _factory.CreateClient();
         await _client.AuthenticateAsync(_factory);
     }

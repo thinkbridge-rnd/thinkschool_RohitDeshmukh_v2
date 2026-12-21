@@ -28,7 +28,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\QuotesApi\QuotesApi.csproj" />
-    <ProjectReference Include="..\QuotesApi.Migrations.SqlServer\QuotesApi.Migrations.SqlServer.csproj" />
   </ItemGroup>
 
 </Project>

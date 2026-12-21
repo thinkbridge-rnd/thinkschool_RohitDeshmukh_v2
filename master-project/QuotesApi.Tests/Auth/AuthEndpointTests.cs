@@ -24,7 +24,7 @@ public sealed class AuthEndpointTests : IAsyncLifetime
 
     private WebApplicationFactory<Program> Create(string? key = null, int? minutes = null) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
-            b.UseTestJwt(key, minutes).UseSetting("ConnectionStrings:DefaultConnection", $"Data Source={_dbPath}"));
+            b.UseTestJwt(key, minutes).UseSetting("Database:Provider", "Sqlite").UseSetting("ConnectionStrings:DefaultConnection", $"Data Source={_dbPath}"));
 
     public async Task DisposeAsync()
     {
@@ -104,7 +104,7 @@ public sealed class AuthEndpointTests : IAsyncLifetime
     {
         // Lifetime of 1 minute, so mint it with a clock far enough in the past to be expired beyond skew.
         using var expiring = new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
-            b.UseTestJwt().UseSetting("ConnectionStrings:DefaultConnection", $"Data Source={_dbPath}")
+            b.UseTestJwt().UseSetting("Database:Provider", "Sqlite").UseSetting("ConnectionStrings:DefaultConnection", $"Data Source={_dbPath}")
              .ConfigureServices(s => s.AddSingleton<QuotesApi.Application.IClock>(new Fakes.FakeClock { UtcNow = DateTimeOffset.UtcNow.AddHours(-1) })));
         using var c = expiring.CreateClient();
         var stale = await c.LoginAsync();

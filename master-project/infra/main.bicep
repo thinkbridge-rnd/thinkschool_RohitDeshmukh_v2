@@ -28,6 +28,10 @@ param entraTenantId string = ''
 @description('Entra audience of this API (its client ID or api:// URI). From azd env ENTRA_AUDIENCE.')
 param entraAudience string = ''
 
+@secure()
+@description('Admin password of the Azure SQL server, from the azd env value SQL_ADMIN_PASSWORD')
+param sqlAdminPassword string
+
 // Tags that should be applied to all resources.
 // 
 // Note that 'azd-service-name' tags should be applied separately to service host resources.
@@ -56,6 +60,7 @@ module resources 'resources.bicep' = {
     jwtSigningKey: jwtSigningKey
     entraTenantId: entraTenantId
     entraAudience: entraAudience
+    sqlAdminPassword: sqlAdminPassword
   }
 }
 output AZURE_CONTAINER_REGISTRY_ENDPOINT string = resources.outputs.AZURE_CONTAINER_REGISTRY_ENDPOINT

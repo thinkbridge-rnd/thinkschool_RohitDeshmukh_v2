@@ -2,4 +2,7 @@
 **/bin/
 **/obj/
 .DS_Store
-day-5/Task_1_DiagnoseSlowEndpoint/Before.png
+
+**/docs/diagrams/
+**/scripts/seed/
+*quotes.db

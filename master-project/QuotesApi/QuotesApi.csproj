@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <!-- The image runs as the non-root "app" user, who cannot write to /app. Keep the SQLite file in /tmp. -->
+    <ContainerEnvironmentVariable Include="Database__Provider" Value="Sqlite" />
     <ContainerEnvironmentVariable Include="ConnectionStrings__DefaultConnection" Value="Data Source=/tmp/quotes.db" />
   </ItemGroup>
 

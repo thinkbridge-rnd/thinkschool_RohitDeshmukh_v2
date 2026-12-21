@@ -23,6 +23,10 @@ param entraTenantId string = ''
 @description('Entra audience of this API (its client ID or api:// URI). From azd env ENTRA_AUDIENCE.')
 param entraAudience string = ''
 
+@secure()
+@description('Admin password of the Azure SQL server. From azd env SQL_ADMIN_PASSWORD. Never stored in the repo.')
+param sqlAdminPassword string
+
 var abbrs = loadJsonContent('./abbreviations.json')
 var resourceToken = uniqueString(subscription().id, resourceGroup().id, location)
 
@@ -102,6 +106,53 @@ module quotesApiFetchLatestImage './modules/fetch-container-image.bicep' = {
   }
 }
 
+// ---- Azure SQL (free offer) -------------------------------------------------------------------------------
+// Serverless General Purpose database on the free offer: 100,000 vCore-seconds and 32 GB a month at no charge
+// (one free database per subscription). AutoPause = when the monthly free amount runs out the database pauses
+// instead of billing. It also auto-pauses after 60 idle minutes; the first request afterwards waits a few seconds.
+resource sqlServer 'Microsoft.Sql/servers@2023-08-01' = {
+  name: 'sql-${resourceToken}'
+  location: location
+  tags: tags
+  properties: {
+    administratorLogin: 'quotesadmin'
+    administratorLoginPassword: sqlAdminPassword
+    minimalTlsVersion: '1.2'
+    publicNetworkAccess: 'Enabled'
+  }
+}
+
+resource sqlDatabase 'Microsoft.Sql/servers/databases@2023-08-01' = {
+  parent: sqlServer
+  name: 'QuotesApi'
+  location: location
+  tags: tags
+  sku: {
+    name: 'GP_S_Gen5'
+    tier: 'GeneralPurpose'
+    family: 'Gen5'
+    capacity: 1
+  }
+  properties: {
+    useFreeLimit: true
+    freeLimitExhaustionBehavior: 'AutoPause'
+    autoPauseDelay: 60
+    minCapacity: json('0.5')
+    maxSizeBytes: 34359738368
+  }
+}
+
+// The special 0.0.0.0 rule means "allow Azure services". Container Apps on the Consumption plan have no fixed
+// outbound IP, so this is the simple option. The login and password are still required to get in.
+resource sqlAllowAzureServices 'Microsoft.Sql/servers/firewallRules@2023-08-01' = {
+  parent: sqlServer
+  name: 'AllowAllWindowsAzureIps'
+  properties: {
+    startIpAddress: '0.0.0.0'
+    endIpAddress: '0.0.0.0'
+  }
+}
+
 module quotesApi 'br/public:avm/res/app/container-app:0.8.0' = {
   name: 'quotesApi'
   params: {
@@ -109,8 +160,8 @@ module quotesApi 'br/public:avm/res/app/container-app:0.8.0' = {
     ingressTargetPort: 8080
     // HTTPS only. Express environments reject allowInsecure, and the module's default is true.
     ingressAllowInsecure: false
-    // SQLite lives in the container's /tmp, so each replica would have its own database.
-    // One replica keeps reads and writes consistent; 0 lets it scale to zero when idle (no cost).
+    // The data now lives in Azure SQL, not in the container, so replicas share one database.
+    // 0 lets the app scale to zero when idle (no cost). One max replica keeps the free tier simple.
     scaleMinReplicas: 0
     scaleMaxReplicas: 1
     secrets: {
@@ -118,6 +169,10 @@ module quotesApi 'br/public:avm/res/app/container-app:0.8.0' = {
         {
           name: 'jwt-signing-key'
           value: jwtSigningKey
+        }
+        {
+          name: 'sql-admin-password'
+          value: sqlAdminPassword
         }
       ]
     }
@@ -156,6 +211,20 @@ module quotesApi 'br/public:avm/res/app/container-app:0.8.0' = {
           {
             name: 'AZURE_CLIENT_ID'
             value: quotesApiIdentity.outputs.clientId
+          }
+          {
+            name: 'Database__Provider'
+            value: 'SqlServer'
+          }
+          {
+            // No password here. It arrives separately as Database__Password (a secret) and the app adds it in code.
+            // Connect Timeout + ConnectRetry give a paused serverless database time to wake up.
+            name: 'ConnectionStrings__DefaultConnection'
+            value: 'Server=tcp:${sqlServer.properties.fullyQualifiedDomainName},1433;Database=${sqlDatabase.name};User ID=quotesadmin;Encrypt=True;TrustServerCertificate=False;Connect Timeout=90;ConnectRetryCount=3;ConnectRetryInterval=10'
+          }
+          {
+            name: 'Database__Password'
+            secretRef: 'sql-admin-password'
           }
           {
             name: 'PORT'

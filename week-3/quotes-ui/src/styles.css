@@ -1,0 +1,109 @@
+@import '@fontsource/manrope/latin-400.css';
+@import '@fontsource/manrope/latin-500.css';
+@import '@fontsource/manrope/latin-600.css';
+
+/* ---- Design tokens: every colour, space and radius used by the app comes from here ---- */
+:root {
+  /* Neutral colours only. Red is the standard "error" colour, not a brand colour. */
+  --color-page: #f5f5f5;
+  --color-surface: #ffffff;
+  --color-border: #e0e0e0;
+  --color-text: #181818;
+  --color-text-muted: #666666;
+  --color-error: #b3261e;
+  --color-error-surface: #fdecea;
+
+  /* Spacing scale (px) */
+  --space-50: 4px;
+  --space-75: 8px;
+  --space-100: 12px;
+  --space-200: 16px;
+  --space-300: 24px;
+  --space-400: 32px;
+  --space-600: 48px;
+
+  --radius-card: 12px;
+  --radius-control: 8px;
+
+  /* Motion: weighted curve that slows down into place */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-page);
+  color: var(--color-text);
+  font-family: 'Manrope', sans-serif;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 400;
+}
+
+h1, h2 {
+  margin: 0;
+  font-weight: 600;
+  text-wrap: balance;
+}
+h1 { font-size: 30px; line-height: 36px; }  /* Heading 4 */
+h2 { font-size: 20px; line-height: 28px; }  /* Heading 6 */
+
+p, blockquote { margin: 0; text-wrap: pretty; }
+cite { font-style: normal; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--color-text-muted); }
+
+/* ---- Controls shared by the whole app ---- */
+button,
+select {
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  padding: var(--space-75) var(--space-100);
+  transition:
+    background-color 300ms var(--ease),
+    border-color 300ms var(--ease),
+    color 300ms var(--ease),
+    transform 300ms var(--ease);
+}
+
+button {
+  font-weight: 600;
+  cursor: pointer;
+}
+button:hover:not(:disabled) { border-color: var(--color-text); }
+button:active:not(:disabled) { transform: scale(0.98); }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+/* aria-pressed="true" is the "this one is open" state, shown as a filled button */
+button[aria-pressed='true'] { background: var(--color-text); border-color: var(--color-text); color: var(--color-surface); }
+
+button:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+/* Error message box shared by the list and the detail panel */
+.error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-100);
+  padding: var(--space-200);
+  color: var(--color-error);
+  background: var(--color-error-surface);
+  border: 1px solid var(--color-error);
+  border-radius: var(--radius-control);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button, select { transition: none; }
+  button:active:not(:disabled) { transform: none; }
+}

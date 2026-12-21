@@ -32,11 +32,11 @@ public class NonDuplicateSaveErrorTests
         await using var connection = new SqliteConnection("DataSource=:memory:");
         await connection.OpenAsync();
         var interceptor = new FailingSaveInterceptor();
-        var options = new DbContextOptionsBuilder<QuotesDbContext>()
+        var options = new DbContextOptionsBuilder<SqliteQuotesDbContext>()
             .UseSqlite(connection)
             .AddInterceptors(interceptor)
             .Options;
-        await using var db = new QuotesDbContext(options);
+        await using var db = new SqliteQuotesDbContext(options);
         await db.Database.EnsureCreatedAsync();
         var repository = new CollectionRepository(db, NullLogger<CollectionRepository>.Instance);
 

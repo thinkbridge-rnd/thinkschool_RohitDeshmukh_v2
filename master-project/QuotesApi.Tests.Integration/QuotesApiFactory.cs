@@ -71,6 +71,7 @@ public sealed class QuotesApiFactory : WebApplicationFactory<Program>
     {
         // builder.UseSetting("Logging:LogLevel:Default", "Warning");
         // builder.UseSetting("Logging:LogLevel:Microsoft.EntityFrameworkCore", "Warning");
+        builder.UseSetting("Database:Provider", "Sqlite"); // SQLite in memory; SQL Server is the app default
         builder.UseSetting("Jwt:SigningKey", _testKey);
         // A developer's user-secrets may hold KeyVault:Uri. Tests must never read the real vault
         // (it would switch on App Insights with the real connection string), so blank it here.
@@ -78,8 +79,8 @@ public sealed class QuotesApiFactory : WebApplicationFactory<Program>
         foreach (var (key, value) in Settings) builder.UseSetting(key, value);
         builder.ConfigureServices(services =>
         {
-            services.RemoveAll<DbContextOptions<QuotesDbContext>>();
-            services.AddDbContext<QuotesDbContext>(o => o.UseSqlite(_connection));
+            services.RemoveAll<DbContextOptions<SqliteQuotesDbContext>>();
+            services.AddDbContext<QuotesDbContext, SqliteQuotesDbContext>(o => o.UseSqlite(_connection));
 
             services.RemoveAll<IClock>();
             services.AddSingleton<IClock>(Clock);

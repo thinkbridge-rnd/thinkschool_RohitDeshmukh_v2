@@ -26,7 +26,7 @@ public sealed class AuthorizationPolicyTests : IAsyncLifetime
     public async Task InitializeAsync()
     {
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
-            b.UseTestJwt().UseSetting("ConnectionStrings:DefaultConnection", $"Data Source={_dbPath}"));
+            b.UseTestJwt().UseSetting("Database:Provider", "Sqlite").UseSetting("ConnectionStrings:DefaultConnection", $"Data Source={_dbPath}"));
         _client = _factory.CreateClient();
         await _factory.SeedUserAsync(Alice);
         await _factory.SeedUserAsync(Bob);

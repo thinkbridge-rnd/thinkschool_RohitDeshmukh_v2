@@ -1,0 +1,144 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideZonelessChangeDetection } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Title } from '@angular/platform-browser';
+
+import { Quote } from '../quote.model';
+import { QuotesList } from './quotes-list';
+
+const quote = (id: number, text: string, author = 'Ada'): Quote => ({ id, author, text });
+
+describe('QuotesList', () => {
+  let fixture: ComponentFixture<QuotesList>;
+  let http: HttpTestingController;
+  let el: HTMLElement;
+
+  const text = () => el.textContent ?? '';
+  const click = async (label: string) => {
+    const button = [...el.querySelectorAll('button')].find((b) => b.textContent?.trim() === label);
+    button?.click();
+    await fixture.whenStable();
+  };
+  /** The one in-flight GET /api/quotes with these query params. */
+  const expectRequest = (page: number, size: number): TestRequest =>
+    http.expectOne((r) => r.url === '/api/quotes' && r.params.get('page') === `${page}` && r.params.get('size') === `${size}`);
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({
+      imports: [QuotesList],
+      providers: [provideZonelessChangeDetection(), provideHttpClient(), provideHttpClientTesting()],
+    });
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(QuotesList);
+    el = fixture.nativeElement as HTMLElement;
+    await fixture.whenStable(); // first render + the toObservable hop that fires the first request
+  });
+
+  afterEach(() => http.verify());
+
+  it('shows the loading state until the API answers', () => {
+    expect(text()).toContain('Loading quotes');
+    expectRequest(1, 5); // answered nothing yet
+  });
+
+  it('renders quotes and derives the count and the longest quote', async () => {
+    expectRequest(1, 5).flush([quote(1, 'short'), quote(2, 'the longest one of all', 'Grace'), quote(3, 'mid size')]);
+    await fixture.whenStable();
+
+    expect(el.querySelectorAll('li').length).toBe(3);
+    const summary = el.querySelector('[data-testid="summary"]')?.textContent ?? '';
+    expect(summary).toContain('3 quotes on this page');
+    expect(summary).toContain('#2 by Grace (22 characters)');
+    expect(text()).not.toContain('Loading quotes');
+  });
+
+  it('shows the empty state for an empty list', async () => {
+    expectRequest(1, 5).flush([]);
+    await fixture.whenStable();
+
+    expect(text()).toContain('No quotes on this page.');
+    expect(el.querySelectorAll('li').length).toBe(0);
+    expect([...el.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Next')?.disabled).toBe(true);
+  });
+
+  it('shows an error with a retry button, and retry fetches again', async () => {
+    expectRequest(1, 5).flush('boom', { status: 500, statusText: 'Server Error' });
+    await fixture.whenStable();
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain('HTTP 500');
+
+    await click('Try again');
+    expectRequest(1, 5).flush([quote(1, 'back again')]);
+    await fixture.whenStable();
+
+    expect(el.querySelector('[role="alert"]')).toBeNull();
+    expect(text()).toContain('back again');
+  });
+
+  it('says it cannot reach the API when the network fails', async () => {
+    expectRequest(1, 5).error(new ProgressEvent('error'));
+    await fixture.whenStable();
+
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain('Cannot reach the API');
+  });
+
+  it('requests the next page, and Previous is disabled on page 1', async () => {
+    expectRequest(1, 5).flush(Array.from({ length: 5 }, (_, i) => quote(i + 1, `q${i}`)));
+    await fixture.whenStable();
+    const previous = () => [...el.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Previous');
+    expect(previous()?.disabled).toBe(true);
+
+    await click('Next');
+    expectRequest(2, 5).flush([quote(6, 'page two')]);
+    await fixture.whenStable();
+
+    expect(text()).toContain('Page 2');
+    expect(text()).toContain('page two');
+    expect(previous()?.disabled).toBe(false);
+  });
+
+  it('changing the page size goes back to page 1', async () => {
+    expectRequest(1, 5).flush(Array.from({ length: 5 }, (_, i) => quote(i + 1, `q${i}`)));
+    await fixture.whenStable();
+    await click('Next');
+    expectRequest(2, 5).flush([quote(6, 'x')]);
+    await fixture.whenStable();
+
+    const select = el.querySelector('select') as HTMLSelectElement;
+    select.value = '10';
+    select.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+
+    expectRequest(1, 10).flush([quote(1, 'ten per page')]);
+    await fixture.whenStable();
+    expect(text()).toContain('Page 1');
+  });
+
+  it('cancels the old request when a newer one starts, so a stale response cannot win', async () => {
+    expectRequest(1, 5).flush(Array.from({ length: 5 }, (_, i) => quote(i + 1, `q${i}`)));
+    await fixture.whenStable();
+
+    await click('Next'); // the page 2 request is in flight and has not answered yet...
+    const slowPage2 = expectRequest(2, 5);
+    expect([...el.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Next')?.disabled).toBe(true);
+
+    const select = el.querySelector('select') as HTMLSelectElement; // ...and the user changes the page size
+    select.value = '10';
+    select.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    const newest = expectRequest(1, 10);
+
+    expect(slowPage2.cancelled).toBe(true);
+    newest.flush([quote(21, 'the newest answer')]);
+    await fixture.whenStable();
+    expect(text()).toContain('the newest answer');
+    expect(text()).toContain('Page 1');
+  });
+
+  it('keeps the browser tab title in sync (the one effect)', async () => {
+    expectRequest(1, 5).flush([quote(1, 'a'), quote(2, 'b')]);
+    await fixture.whenStable();
+
+    expect(TestBed.inject(Title).getTitle()).toBe('Quotes, page 1 (2 shown)');
+  });
+});

@@ -26,7 +26,7 @@ public sealed class RefreshTokenTests : IAsyncLifetime
     {
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
             b.UseTestJwt()
-             .UseSetting("ConnectionStrings:DefaultConnection", $"Data Source={_dbPath}")
+             .UseSetting("Database:Provider", "Sqlite").UseSetting("ConnectionStrings:DefaultConnection", $"Data Source={_dbPath}")
              .ConfigureServices(s =>
              {
                  s.AddSingleton<IClock>(_clock);

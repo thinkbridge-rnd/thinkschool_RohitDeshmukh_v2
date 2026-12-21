@@ -6,7 +6,7 @@
         <Configuration>
           <Format>cobertura</Format>
           <!-- Measure the production code only: not generated EF migrations, not the test projects. -->
-          <Exclude>[QuotesApi.Tests*]*,[QuotesApi.Migrations.SqlServer]*</Exclude>
+          <Exclude>[QuotesApi.Tests*]*</Exclude>
           <ExcludeByFile>**/Migrations/**/*.cs</ExcludeByFile>
           <ExcludeByAttribute>GeneratedCodeAttribute,CompilerGeneratedAttribute</ExcludeByAttribute>
         </Configuration>

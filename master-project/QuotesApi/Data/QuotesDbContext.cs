@@ -5,7 +5,12 @@ using QuotesApi.Domain.Users;
 
 namespace QuotesApi.Data;
 
-public class QuotesDbContext(DbContextOptions<QuotesDbContext> options) : DbContext(options)
+/// <summary>
+/// The model and the repositories' view of the database. Abstract: each provider has its own subclass
+/// (<see cref="SqliteQuotesDbContext"/>, <see cref="SqlServerQuotesDbContext"/>) so each can own its migrations and snapshot.
+/// The app and the tests ask DI for QuotesDbContext and get the subclass that Database:Provider selected.
+/// </summary>
+public abstract class QuotesDbContext(DbContextOptions options) : DbContext(options)
 {
     public DbSet<Quote> Quotes => Set<Quote>();
     public DbSet<Collection> Collections => Set<Collection>();
@@ -42,6 +47,10 @@ public class QuotesDbContext(DbContextOptions<QuotesDbContext> options) : DbCont
             entity.HasQueryFilter(q => !q.IsDeleted);
 
             entity.HasIndex(q => q.CreatedAt);
+
+            // 'authors with quotes' query filters IsDeleted (query filter) and groups/looks up by Author.
+            // This index covers both columns, so SQL Server reads a narrow index instead of the whole table.
+            entity.HasIndex(q => new { q.Author, q.IsDeleted });
         });
 
         modelBuilder.Entity<User>(entity =>
