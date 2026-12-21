@@ -1,0 +1,7 @@
+{
+  "/api": {
+    "target": "https://quotes-api.gentlebeach-bc7f03ed.centralindia.azurecontainerapps.io",
+    "secure": true,
+    "changeOrigin": true
+  }
+}

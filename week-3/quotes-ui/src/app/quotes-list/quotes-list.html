@@ -1,0 +1,49 @@
+<section class="quotes" aria-labelledby="quotes-heading">
+  <h1 id="quotes-heading">Quotes</h1>
+
+  <div class="controls">
+    <label>
+      Per page
+      <select #sizeSelect [value]="size()" (change)="setSize(sizeSelect.value)">
+        @for (option of sizes; track option) {
+          <option [value]="option" [selected]="option === size()">{{ option }}</option>
+        }
+      </select>
+    </label>
+    <button type="button" (click)="previous()" [disabled]="page() === 1">Previous</button>
+    <span class="page" aria-live="polite">Page {{ page() }}</span>
+    <button type="button" (click)="next()" [disabled]="!hasNext()">Next</button>
+  </div>
+
+  @switch (state().status) {
+    @case ('loading') {
+      <p role="status">Loading quotes…</p>
+    }
+    @case ('error') {
+      <div role="alert" class="error">
+        <p>{{ errorMessage() }}</p>
+        <button type="button" (click)="retry()">Try again</button>
+      </div>
+    }
+    @default {
+      @if (count() === 0) {
+        <p>No quotes on this page.</p>
+      } @else {
+        <p class="summary" data-testid="summary">
+          {{ count() }} {{ count() === 1 ? 'quote' : 'quotes' }} on this page.
+          @if (longest(); as top) {
+            Longest: #{{ top.id }} by {{ top.author }} ({{ top.text.length }} characters).
+          }
+        </p>
+        <ul>
+          @for (quote of quotes(); track quote.id) {
+            <li>
+              <blockquote>{{ quote.text }}</blockquote>
+              <cite>{{ quote.author }}</cite>
+            </li>
+          }
+        </ul>
+      }
+    }
+  }
+</section>
