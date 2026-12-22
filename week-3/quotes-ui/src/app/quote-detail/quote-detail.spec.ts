@@ -14,8 +14,8 @@ describe('QuoteDetail', () => {
   let el: HTMLElement;
 
   const text = () => el.textContent ?? '';
-  /** Pretend the parent chose a quote (or null for "none"), then let Angular react. */
-  const choose = async (id: number | null) => {
+  /** Give the component a quote id, then let Angular react. */
+  const choose = async (id: number) => {
     fixture.componentRef.setInput('id', id);
     await fixture.whenStable();
   };
@@ -28,15 +28,9 @@ describe('QuoteDetail', () => {
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(QuoteDetail);
     el = fixture.nativeElement as HTMLElement;
-    await fixture.whenStable();
   });
 
   afterEach(() => http.verify());
-
-  it('asks the user to pick a quote and makes no request while nothing is chosen (idle)', () => {
-    expect(text()).toContain('Select a quote');
-    http.expectNone(() => true);
-  });
 
   it('shows loading, then the quote', async () => {
     await choose(2);
@@ -97,14 +91,5 @@ describe('QuoteDetail', () => {
     await fixture.whenStable();
 
     expect(text()).toContain('Newest choice.');
-  });
-
-  it('goes back to the idle message when the choice is cleared', async () => {
-    await choose(2);
-    http.expectOne('/api/quotes/2').flush(quote(2, 'Hello.'));
-    await choose(null);
-
-    expect(text()).toContain('Select a quote');
-    expect(text()).not.toContain('Hello.');
   });
 });

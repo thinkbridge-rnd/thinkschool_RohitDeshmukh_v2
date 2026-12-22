@@ -1,11 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
+import { RouterLink } from '@angular/router';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
 
 import { Quote } from '../quote.model';
 import { QuotesService } from '../quotes.service';
+import { ListPosition } from './list-position.service';
 
 /** The three things the list can be doing. A union means the template cannot show "loaded" data while "loading". */
 type LoadState =
@@ -26,20 +28,18 @@ function toErrorMessage(error: unknown): string {
 
 @Component({
   selector: 'app-quotes-list',
+  imports: [RouterLink],
   templateUrl: './quotes-list.html',
   styleUrl: './quotes-list.css',
 })
 export class QuotesList {
   private readonly quotesService = inject(QuotesService);
   private readonly title = inject(Title);
-
-  // ---- Talking to the parent: the list does not know about the detail panel, it only reports clicks ----------
-  readonly selectedId = input<number | null>(null); // which quote the parent has open (to highlight it)
-  readonly quoteSelected = output<number>(); // emitted with the quote id when "View" is clicked
+  private readonly position = inject(ListPosition);
 
   // ---- State: the only things the user can change -------------------------------------------------------------
-  protected readonly page = signal(1);
-  protected readonly size = signal(5);
+  protected readonly page = this.position.page; // kept in a service: see ListPosition
+  protected readonly size = this.position.size;
   protected readonly sizes = [5, 10, 20] as const;
   private readonly attempt = signal(0); // bumped by "Try again" so the same page/size is fetched again
 

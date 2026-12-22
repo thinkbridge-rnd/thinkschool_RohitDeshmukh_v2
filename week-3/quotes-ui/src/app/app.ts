@@ -1,33 +1,53 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
-import { QuoteDetail } from './quote-detail/quote-detail';
-import { QuotesList } from './quotes-list/quotes-list';
+import { AuthService } from './auth.service';
+import { QuoteDraft } from './create-quote/quote-draft.service';
+import { NoticeService } from './notice.service';
 
+/** The shell: header, the message line, and whichever page the URL asks for. */
 @Component({
   selector: 'app-root',
-  imports: [QuotesList, QuoteDetail],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive],
   template: `
-    <main class="layout">
-      <app-quotes-list [selectedId]="selectedId()" (quoteSelected)="selectedId.set($event)" />
-      <app-quote-detail class="detail-column" [id]="selectedId()" />
-    </main>
+    <header class="topbar">
+      <nav aria-label="Main">
+        <a class="button" routerLink="/" (click)="notice.clear()" routerLinkActive ariaCurrentWhenActive="page"
+          [routerLinkActiveOptions]="{ exact: true }">All quotes</a>
+        <div class="account">
+          <a class="button" routerLink="/quotes/new" (click)="notice.clear()" routerLinkActive ariaCurrentWhenActive="page">Add quote</a>
+          @if (auth.signedIn()) {
+            <button type="button" (click)="logout()">Log out</button>
+          } @else {
+            <a class="button" routerLink="/login" (click)="notice.clear()" routerLinkActive ariaCurrentWhenActive="page">Log in</a>
+          }
+        </div>
+      </nav>
+    </header>
+    <p role="status" class="notice">{{ notice.message() }}</p>
+    <router-outlet />
   `,
   styles: `
-    /* Phone: one column, list first. Wide screens: list on the left, detail stays in view on the right. */
-    .layout {
-      display: grid;
-      gap: var(--space-400);
-      max-width: 960px;
-      margin: 0 auto;
-      padding: var(--space-400) var(--space-200) var(--space-600);
-    }
-    @media (min-width: 768px) {
-      .layout { grid-template-columns: minmax(0, 1fr) 360px; align-items: start; }
-      .detail-column { position: sticky; top: var(--space-400); }
-    }
+    .topbar, .notice { max-width: 960px; margin: 0 auto; padding: 0 var(--space-200); }
+    .topbar { padding-top: var(--space-200); }
+    nav, .account { display: flex; gap: var(--space-100); flex-wrap: wrap; }
+    nav { justify-content: space-between; }
+    .notice:not(:empty) { margin-top: var(--space-200); font-weight: 600; }
   `,
 })
 export class App {
-  // The parent owns "which quote is open". The list reports clicks, the detail receives the id.
-  protected readonly selectedId = signal<number | null>(null);
+  protected readonly auth = inject(AuthService);
+  protected readonly notice = inject(NoticeService);
+  private readonly draft = inject(QuoteDraft);
+  private readonly router = inject(Router);
+
+  protected logout(): void {
+    this.draft.take(); // the next person must not find the previous user's text
+    this.auth.logout().subscribe((revoked) => {
+      this.notice.show(
+        revoked ? 'You are logged out.' : 'You are logged out here, but the server could not be told. Your session will expire on its own.',
+      );
+    });
+    void this.router.navigateByUrl('/');
+  }
 }

@@ -39,13 +39,11 @@
         </p>
         <ul>
           @for (quote of quotes(); track quote.id) {
-            <li [class.selected]="quote.id === selectedId()">
+            <li>
               <blockquote>{{ quote.text }}</blockquote>
               <div class="meta">
                 <cite>{{ quote.author }}</cite>
-                <button type="button" (click)="quoteSelected.emit(quote.id)" [attr.aria-pressed]="quote.id === selectedId()">
-                  View #{{ quote.id }}
-                </button>
+                <a class="button" [routerLink]="['/quotes', quote.id]">View #{{ quote.id }}</a>
               </div>
             </li>
           }

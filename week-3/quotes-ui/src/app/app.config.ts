@@ -1,6 +1,6 @@
 import { provideHttpClient, withFetch } from '@angular/common/http';
 import { ApplicationConfig, provideBrowserGlobalErrorListeners, provideZonelessChangeDetection } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { provideRouter, withComponentInputBinding } from '@angular/router';
 
 import { routes } from './app.routes';
 
@@ -11,6 +11,6 @@ export const appConfig: ApplicationConfig = {
     // marks the view dirty), instead of re-checking everything after every setTimeout/XHR/click.
     provideZonelessChangeDetection(),
     provideHttpClient(withFetch()),
-    provideRouter(routes),
+    provideRouter(routes, withComponentInputBinding()), // query params arrive as component inputs
   ],
 };
