@@ -1,0 +1,37 @@
+<main class="narrow">
+  <section class="card" aria-labelledby="signal-heading">
+    <h1 id="signal-heading">Add a quote (Signal Forms)</h1>
+
+    <div role="alert">
+      @if (failure()) {
+        <p class="error">{{ failure() }}</p>
+      }
+    </div>
+
+    <form novalidate (submit)="send($event)">
+      <div class="field">
+        <label for="signal-author">Author</label>
+        <input id="signal-author" type="text" autocomplete="off" aria-required="true" [formField]="quoteForm.author"
+          [attr.aria-invalid]="!!errorOf('author')" [attr.aria-describedby]="errorOf('author') ? 'signal-author-error' : null" />
+        @if (errorOf('author')) {
+          <p id="signal-author-error" class="field-error">{{ errorOf('author') }}</p>
+        }
+      </div>
+
+      <div class="field">
+        <label for="signal-text">Quote</label>
+        <textarea id="signal-text" rows="4" aria-required="true" [formField]="quoteForm.text"
+          [attr.aria-invalid]="!!errorOf('text')" [attr.aria-describedby]="errorOf('text') ? 'signal-text-error' : null"></textarea>
+        @if (errorOf('text')) {
+          <p id="signal-text-error" class="field-error">{{ errorOf('text') }}</p>
+        }
+      </div>
+
+      <button type="submit" [attr.aria-disabled]="quoteForm().submitting()">
+        {{ quoteForm().submitting() ? 'Adding…' : 'Add quote' }}
+      </button>
+    </form>
+
+    <a routerLink="/quotes/new">Use the reactive form instead</a>
+  </section>
+</main>
