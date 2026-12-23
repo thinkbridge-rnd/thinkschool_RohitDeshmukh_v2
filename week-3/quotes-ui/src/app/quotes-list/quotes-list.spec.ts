@@ -1,9 +1,13 @@
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
+import { provideRouter } from '@angular/router';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 
+import { apiInterceptors } from '../http/api-interceptors';
+import { failEveryAttempt } from '../http/testing';
+import { RETRY_DELAY_MS } from '../http/retry.interceptor';
 import { Quote } from '../quote.model';
 import { QuotesList } from './quotes-list';
 
@@ -27,7 +31,7 @@ describe('QuotesList', () => {
   beforeEach(async () => {
     TestBed.configureTestingModule({
       imports: [QuotesList],
-      providers: [provideZonelessChangeDetection(), provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideZonelessChangeDetection(), provideHttpClient(withInterceptors(apiInterceptors)), provideHttpClientTesting(), { provide: RETRY_DELAY_MS, useValue: 0 }, provideRouter([])],
     });
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(QuotesList);
@@ -63,7 +67,7 @@ describe('QuotesList', () => {
   });
 
   it('shows an error with a retry button, and retry fetches again', async () => {
-    expectRequest(1, 5).flush('boom', { status: 500, statusText: 'Server Error' });
+    await failEveryAttempt(http, '/api/quotes?page=1&size=5', (r) => r.flush(null, { status: 500, statusText: 'Server Error' }));
     await fixture.whenStable();
     expect(el.querySelector('[role="alert"]')?.textContent).toContain('HTTP 500');
 
@@ -76,7 +80,7 @@ describe('QuotesList', () => {
   });
 
   it('says it cannot reach the API when the network fails', async () => {
-    expectRequest(1, 5).error(new ProgressEvent('error'));
+    await failEveryAttempt(http, '/api/quotes?page=1&size=5', (r) => r.error(new ProgressEvent('error'), { status: 0 }));
     await fixture.whenStable();
 
     expect(el.querySelector('[role="alert"]')?.textContent).toContain('Cannot reach the API');

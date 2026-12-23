@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
-import { Quote } from './quote.model';
+import { NewQuote, Quote } from './quote.model';
 
 @Injectable({ providedIn: 'root' })
 export class QuotesService {
@@ -18,5 +18,10 @@ export class QuotesService {
   /** GET /api/quotes/{id} -> Quote. The API answers 404 with an empty body when the id does not exist. */
   getQuote(id: number): Observable<Quote> {
     return this.http.get<Quote>(`/api/quotes/${id}`);
+  }
+
+  /** POST /api/quotes. Needs a token with the quotes.write scope. 201 with the new quote, or 400 with field errors. */
+  createQuote(quote: NewQuote): Observable<Quote> {
+    return this.http.post<Quote>('/api/quotes', quote); // authInterceptor adds the token
   }
 }

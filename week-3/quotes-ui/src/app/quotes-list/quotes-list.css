@@ -20,7 +20,6 @@ li {
   border-radius: var(--radius-card);
   transition: border-color 300ms var(--ease);
 }
-li.selected { border-color: var(--color-text); }
 
 .meta { display: flex; align-items: center; justify-content: space-between; gap: var(--space-200); }
 

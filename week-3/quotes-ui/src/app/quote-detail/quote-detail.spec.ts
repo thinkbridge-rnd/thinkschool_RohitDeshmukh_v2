@@ -1,8 +1,11 @@
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
+import { apiInterceptors } from '../http/api-interceptors';
+import { failEveryAttempt } from '../http/testing';
+import { RETRY_DELAY_MS } from '../http/retry.interceptor';
 import { Quote } from '../quote.model';
 import { QuoteDetail } from './quote-detail';
 
@@ -14,8 +17,8 @@ describe('QuoteDetail', () => {
   let el: HTMLElement;
 
   const text = () => el.textContent ?? '';
-  /** Pretend the parent chose a quote (or null for "none"), then let Angular react. */
-  const choose = async (id: number | null) => {
+  /** Give the component a quote id, then let Angular react. */
+  const choose = async (id: number) => {
     fixture.componentRef.setInput('id', id);
     await fixture.whenStable();
   };
@@ -23,20 +26,14 @@ describe('QuoteDetail', () => {
   beforeEach(async () => {
     TestBed.configureTestingModule({
       imports: [QuoteDetail],
-      providers: [provideZonelessChangeDetection(), provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideZonelessChangeDetection(), provideHttpClient(withInterceptors(apiInterceptors)), provideHttpClientTesting(), { provide: RETRY_DELAY_MS, useValue: 0 }],
     });
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(QuoteDetail);
     el = fixture.nativeElement as HTMLElement;
-    await fixture.whenStable();
   });
 
   afterEach(() => http.verify());
-
-  it('asks the user to pick a quote and makes no request while nothing is chosen (idle)', () => {
-    expect(text()).toContain('Select a quote');
-    http.expectNone(() => true);
-  });
 
   it('shows loading, then the quote', async () => {
     await choose(2);
@@ -60,7 +57,7 @@ describe('QuoteDetail', () => {
 
   it('shows an error for a 500', async () => {
     await choose(1);
-    http.expectOne('/api/quotes/1').flush(null, { status: 500, statusText: 'Server Error' });
+    await failEveryAttempt(http, '/api/quotes/1', (r) => r.flush(null, { status: 500, statusText: 'Server Error' }));
     await fixture.whenStable();
 
     expect(el.querySelector('[role="alert"]')?.textContent).toContain('HTTP 500');
@@ -68,7 +65,7 @@ describe('QuoteDetail', () => {
 
   it('"Try again" refetches the same quote after an error', async () => {
     await choose(3);
-    http.expectOne('/api/quotes/3').flush(null, { status: 500, statusText: 'Server Error' });
+    await failEveryAttempt(http, '/api/quotes/3', (r) => r.flush(null, { status: 500, statusText: 'Server Error' }));
     await fixture.whenStable();
 
     [...el.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Try again')?.click();
@@ -81,7 +78,7 @@ describe('QuoteDetail', () => {
 
   it('shows an error when the API cannot be reached', async () => {
     await choose(1);
-    http.expectOne('/api/quotes/1').error(new ProgressEvent('error'), { status: 0 });
+    await failEveryAttempt(http, '/api/quotes/1', (r) => r.error(new ProgressEvent('error'), { status: 0 }));
     await fixture.whenStable();
 
     expect(el.querySelector('[role="alert"]')?.textContent).toContain('Cannot reach the API');
@@ -97,14 +94,5 @@ describe('QuoteDetail', () => {
     await fixture.whenStable();
 
     expect(text()).toContain('Newest choice.');
-  });
-
-  it('goes back to the idle message when the choice is cleared', async () => {
-    await choose(2);
-    http.expectOne('/api/quotes/2').flush(quote(2, 'Hello.'));
-    await choose(null);
-
-    expect(text()).toContain('Select a quote');
-    expect(text()).not.toContain('Hello.');
   });
 });

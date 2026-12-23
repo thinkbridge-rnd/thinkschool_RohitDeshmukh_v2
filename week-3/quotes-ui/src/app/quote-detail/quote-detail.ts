@@ -1,28 +1,22 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
 
+import { AppError } from '../http/app-error';
 import { Quote } from '../quote.model';
 import { QuotesService } from '../quotes.service';
 
-/** Everything the detail panel can be showing. One union = it can never be "loading" and "loaded" at once. */
+/** Everything the detail view can be showing. One union = it can never be "loading" and "loaded" at once. */
 type DetailState =
-  | { readonly status: 'idle' } // nothing chosen yet
   | { readonly status: 'loading' }
   | { readonly status: 'error'; readonly message: string }
   | { readonly status: 'loaded'; readonly quote: Quote };
 
-const IDLE: DetailState = { status: 'idle' };
 const LOADING: DetailState = { status: 'loading' };
 
 function toErrorMessage(error: unknown): string {
-  if (error instanceof HttpErrorResponse) {
-    if (error.status === 404) return 'This quote does not exist (it may have been deleted).';
-    if (error.status === 0) return 'Cannot reach the API. Check that it is running.';
-    return `The API answered with an error (HTTP ${error.status}).`;
-  }
-  return 'Something unexpected went wrong.';
+  if (!(error instanceof AppError)) return 'Something unexpected went wrong.';
+  return error.kind === 'notFound' ? 'This quote does not exist (it may have been deleted).' : error.message;
 }
 
 @Component({
@@ -33,8 +27,8 @@ function toErrorMessage(error: unknown): string {
 export class QuoteDetail {
   private readonly quotesService = inject(QuotesService);
 
-  /** The parent tells us which quote to show. null = nothing chosen. */
-  readonly id = input<number | null>(null);
+  /** Which quote to show. */
+  readonly id = input.required<number>();
 
   // A signal only notifies when its value CHANGES. Clicking the same quote again would not refetch, so "Try again"
   // bumps this counter to force a new request for the same id.
@@ -46,16 +40,14 @@ export class QuoteDetail {
   protected readonly state = toSignal(
     toObservable(this.request).pipe(
       switchMap(({ id }) =>
-        id === null
-          ? of(IDLE)
-          : this.quotesService.getQuote(id).pipe(
-              map((quote): DetailState => ({ status: 'loaded', quote })),
-              catchError((error: unknown) => of<DetailState>({ status: 'error', message: toErrorMessage(error) })),
-              startWith(LOADING),
-            ),
+        this.quotesService.getQuote(id).pipe(
+          map((quote): DetailState => ({ status: 'loaded', quote })),
+          catchError((error: unknown) => of<DetailState>({ status: 'error', message: toErrorMessage(error) })),
+          startWith(LOADING),
+        ),
       ),
     ),
-    { initialValue: IDLE },
+    { initialValue: LOADING },
   );
 
   protected readonly quote = computed(() => {

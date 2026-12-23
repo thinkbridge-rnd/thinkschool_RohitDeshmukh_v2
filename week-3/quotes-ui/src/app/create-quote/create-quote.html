@@ -1,0 +1,36 @@
+<section class="card" aria-labelledby="create-heading">
+  <h1 id="create-heading">Add a quote</h1>
+
+  <div #formAlert role="alert" tabindex="-1">
+    @if (failure()) {
+      <p class="error">{{ failure() }}</p>
+    }
+  </div>
+
+  <form [formGroup]="form" (ngSubmit)="submit()" [attr.aria-busy]="submitting()">
+    <div class="field">
+      <label for="quote-author">Author</label>
+      <input #authorField id="quote-author" type="text" formControlName="author" autocomplete="off" aria-required="true"
+        [readonly]="submitting()" [attr.aria-invalid]="showError('author')" [attr.aria-describedby]="describedBy('author')" />
+      <p id="quote-author-hint" class="hint">Up to {{ authorMax }} characters.</p>
+      @if (showError('author')) {
+        <p id="quote-author-error" class="field-error">{{ errorFor('author') }}</p>
+      }
+    </div>
+
+    <div class="field">
+      <label for="quote-text">Quote</label>
+      <textarea #textField id="quote-text" rows="4" formControlName="text" aria-required="true"
+        [readonly]="submitting()" [attr.aria-invalid]="showError('text')" [attr.aria-describedby]="describedBy('text')"></textarea>
+      <p id="quote-text-hint" class="hint">Up to {{ textMax }} characters.</p>
+      @if (showError('text')) {
+        <p id="quote-text-error" class="field-error">{{ errorFor('text') }}</p>
+      }
+    </div>
+
+    <button type="submit" [attr.aria-disabled]="submitting()">{{ submitting() ? 'Adding…' : 'Add quote' }}</button>
+  </form>
+
+  <a routerLink="/">Back to all quotes</a>
+  <a routerLink="/quotes/new-signal">Try the Signal Forms version</a>
+</section>

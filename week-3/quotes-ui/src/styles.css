@@ -58,7 +58,10 @@ cite { font-style: normal; font-size: 14px; line-height: 20px; font-weight: 500;
 
 /* ---- Controls shared by the whole app ---- */
 button,
-select {
+.button,
+select,
+input,
+textarea {
   font: inherit;
   font-size: 14px;
   line-height: 20px;
@@ -74,21 +77,45 @@ select {
     transform 300ms var(--ease);
 }
 
-button {
+button,
+.button {
   font-weight: 600;
   cursor: pointer;
 }
-button:hover:not(:disabled) { border-color: var(--color-text); }
+button:hover:not(:disabled),
+.button:hover { border-color: var(--color-text); }
 button:active:not(:disabled) { transform: scale(0.98); }
 button:disabled { opacity: 0.5; cursor: not-allowed; }
 /* aria-pressed="true" is the "this one is open" state, shown as a filled button */
 button[aria-pressed='true'] { background: var(--color-text); border-color: var(--color-text); color: var(--color-surface); }
 
 button:focus-visible,
-select:focus-visible {
+a:focus-visible,
+select:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+[tabindex='-1']:focus-visible {
   outline: 2px solid var(--color-text);
   outline-offset: 2px;
 }
+
+/* ---- Forms ---- */
+form { display: grid; gap: var(--space-200); justify-items: start; }
+.narrow { max-width: 480px; margin: 0 auto; padding: var(--space-300) var(--space-200) var(--space-600); }
+.button { display: inline-block; text-decoration: none; }
+.button[aria-current='page'] { border-color: var(--color-text); }
+.card { display: grid; gap: var(--space-200); padding: var(--space-300); background: var(--color-surface);
+  border: 1px solid var(--color-border); border-radius: var(--radius-card); }
+.card [role='alert']:empty { position: absolute; }
+.field { display: grid; gap: var(--space-50); width: 100%; }
+.field label { font-size: 14px; line-height: 20px; font-weight: 600; }
+.field input, .field textarea { width: 100%; }
+.field textarea { resize: vertical; }
+input[readonly], textarea[readonly] { color: var(--color-text-muted); }
+[aria-invalid='true'] { border-color: var(--color-error); }
+.hint { font-size: 14px; line-height: 20px; color: var(--color-text-muted); }
+.field-error { font-size: 14px; line-height: 20px; color: var(--color-error); }
+button[aria-disabled='true'] { opacity: 0.5; cursor: progress; }
 
 /* Error message box shared by the list and the detail panel */
 .error {
@@ -107,3 +134,6 @@ select:focus-visible {
   button, select { transition: none; }
   button:active:not(:disabled) { transform: none; }
 }
+
+/* Plain text links follow the neutral palette, not the browser blue */
+.card > a, a.back { color: var(--color-text); font-size: 14px; line-height: 20px; justify-self: start; }
