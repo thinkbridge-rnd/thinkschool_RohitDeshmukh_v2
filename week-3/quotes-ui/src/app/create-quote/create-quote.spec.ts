@@ -1,10 +1,11 @@
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import axe from 'axe-core';
 
+import { apiInterceptors } from '../http/api-interceptors';
 import { AuthService } from '../auth.service';
 import { Quote } from '../quote.model';
 import { CreateQuote } from './create-quote';
@@ -48,7 +49,7 @@ describe('CreateQuote', () => {
   beforeEach(async () => {
     TestBed.configureTestingModule({
       imports: [CreateQuote],
-      providers: [provideZonelessChangeDetection(), provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [provideZonelessChangeDetection(), provideHttpClient(withInterceptors(apiInterceptors)), provideHttpClientTesting(), provideRouter([])],
     });
     http = TestBed.inject(HttpTestingController);
     // The page is only reachable when logged in (see the route guard).

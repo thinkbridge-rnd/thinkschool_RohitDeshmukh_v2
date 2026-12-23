@@ -1,4 +1,3 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, ElementRef, Injector, afterNextRender, inject, output, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
@@ -6,7 +5,7 @@ import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 
 import { AuthService } from '../auth.service';
-import { fieldErrors } from '../problem';
+import { AppError } from '../http/app-error';
 import { AUTHOR_MAX_LENGTH, Quote, TEXT_MAX_LENGTH } from '../quote.model';
 import { QuotesService } from '../quotes.service';
 import { QuoteDraft } from './quote-draft.service';
@@ -96,13 +95,13 @@ export class CreateQuote {
           this.form.reset();
           this.created.emit(quote);
         },
-        error: (error: HttpErrorResponse) => this.handleFailure(error),
+        error: (error: AppError) => this.handleFailure(error),
       });
   }
 
-  private handleFailure(error: HttpErrorResponse): void {
+  private handleFailure(error: AppError): void {
     if (error.status === 400) {
-      const errors = fieldErrors(error);
+      const errors = error.fieldErrors;
       let matched = false;
       for (const name of ['author', 'text'] as const) {
         if (errors[name]) {

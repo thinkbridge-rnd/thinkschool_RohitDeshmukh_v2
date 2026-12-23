@@ -1,4 +1,3 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { Component, Injector, afterNextRender, inject, signal } from '@angular/core';
 import { FormField, form, submit, validate } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
@@ -7,7 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../auth.service';
 import { QuoteDraft } from '../../create-quote/quote-draft.service';
 import { NoticeService } from '../../notice.service';
-import { fieldErrors } from '../../problem';
+import { AppError } from '../../http/app-error';
 import { AUTHOR_MAX_LENGTH, TEXT_MAX_LENGTH } from '../../quote.model';
 import { QuotesService } from '../../quotes.service';
 
@@ -70,7 +69,7 @@ export class AddQuoteSignalPage {
           await this.router.navigate(['/quotes', quote.id]);
           return undefined;
         } catch (error) {
-          return this.handle(error as HttpErrorResponse);
+          return this.handle(error as AppError);
         }
       },
     });
@@ -78,7 +77,7 @@ export class AddQuoteSignalPage {
   }
 
   /** Field errors go back to the form; anything else becomes one message above it. */
-  private handle(error: HttpErrorResponse) {
+  private handle(error: AppError) {
     if (error.status === 401) {
       this.draft.save(this.model());
       this.auth.signOut();
@@ -87,7 +86,7 @@ export class AddQuoteSignalPage {
       return undefined;
     }
 
-    const errors = error.status === 400 ? fieldErrors(error) : {};
+    const errors = error.status === 400 ? error.fieldErrors : {};
     const onFields = (['author', 'text'] as const)
       .filter((name) => errors[name])
       .map((name) => ({ kind: 'server', message: errors[name], fieldTree: this.quoteForm[name] }));

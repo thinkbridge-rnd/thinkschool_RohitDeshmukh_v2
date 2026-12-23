@@ -1,10 +1,10 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
 
+import { AppError } from '../http/app-error';
 import { Quote } from '../quote.model';
 import { QuotesService } from '../quotes.service';
 import { ListPosition } from './list-position.service';
@@ -18,12 +18,7 @@ type LoadState =
 const LOADING: LoadState = { status: 'loading' };
 
 function toErrorMessage(error: unknown): string {
-  if (error instanceof HttpErrorResponse) {
-    return error.status === 0
-      ? 'Cannot reach the API. Check that it is running.'
-      : `The API answered with an error (HTTP ${error.status}).`;
-  }
-  return 'Something unexpected went wrong.';
+  return error instanceof AppError ? error.message : 'Something unexpected went wrong.';
 }
 
 @Component({

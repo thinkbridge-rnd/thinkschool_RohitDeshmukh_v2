@@ -1,8 +1,8 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
 
+import { AppError } from '../http/app-error';
 import { Quote } from '../quote.model';
 import { QuotesService } from '../quotes.service';
 
@@ -15,12 +15,8 @@ type DetailState =
 const LOADING: DetailState = { status: 'loading' };
 
 function toErrorMessage(error: unknown): string {
-  if (error instanceof HttpErrorResponse) {
-    if (error.status === 404) return 'This quote does not exist (it may have been deleted).';
-    if (error.status === 0) return 'Cannot reach the API. Check that it is running.';
-    return `The API answered with an error (HTTP ${error.status}).`;
-  }
-  return 'Something unexpected went wrong.';
+  if (!(error instanceof AppError)) return 'Something unexpected went wrong.';
+  return error.kind === 'notFound' ? 'This quote does not exist (it may have been deleted).' : error.message;
 }
 
 @Component({

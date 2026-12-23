@@ -1,10 +1,11 @@
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import axe from 'axe-core';
 
+import { apiInterceptors } from '../../http/api-interceptors';
 import { AuthService } from '../../auth.service';
 import { AddQuoteSignalPage } from './add-quote-signal';
 
@@ -38,7 +39,7 @@ describe('AddQuoteSignalPage (Signal Forms)', () => {
   beforeEach(async () => {
     TestBed.configureTestingModule({
       imports: [AddQuoteSignalPage],
-      providers: [provideZonelessChangeDetection(), provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [provideZonelessChangeDetection(), provideHttpClient(withInterceptors(apiInterceptors)), provideHttpClientTesting(), provideRouter([])],
     });
     http = TestBed.inject(HttpTestingController);
     TestBed.inject(AuthService).login('ada@example.test', 'not-a-real-password').subscribe();

@@ -1,10 +1,11 @@
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import axe from 'axe-core';
 
+import { apiInterceptors } from './http/api-interceptors';
 import { App } from './app';
 import { routes } from './app.routes';
 
@@ -54,7 +55,7 @@ describe('App: pages, login and logout', () => {
       imports: [App],
       providers: [
         provideZonelessChangeDetection(),
-        provideHttpClient(),
+        provideHttpClient(withInterceptors(apiInterceptors)),
         provideHttpClientTesting(),
         provideRouter(routes, withComponentInputBinding()),
       ],

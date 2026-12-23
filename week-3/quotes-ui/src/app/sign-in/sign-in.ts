@@ -1,9 +1,9 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, ElementRef, Injector, afterNextRender, inject, output, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 
+import { AppError } from '../http/app-error';
 import { AuthService } from '../auth.service';
 import { requiredText } from '../create-quote/quote-validators';
 
@@ -60,14 +60,8 @@ export class SignIn {
       )
       .subscribe({
         next: () => this.signedIn.emit(),
-        error: (error: HttpErrorResponse) => {
-          this.error.set(
-            error.status === 401
-              ? 'Wrong email or password.'
-              : error.status === 0
-                ? 'Cannot reach the API. Check that it is running.'
-                : `Login failed (HTTP ${error.status}).`,
-          );
+        error: (error: AppError) => {
+          this.error.set(error.kind === 'unauthorized' ? 'Wrong email or password.' : error.message);
         },
       });
   }
