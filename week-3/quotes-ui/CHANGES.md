@@ -53,11 +53,20 @@ Commit `5c70459` (23 Dec 2026)
 - The contract test passed 8 of 8 against the API on SQL Server.
 - Fixed: after the error interceptor, the screens could not read errors, but the old tests still passed. The tests now use the same interceptors as the app.
 
-## Day 16: Routing, lazy loading, guards
-24 Dec 2026
+## Day 16, task 1: Routing, lazy loading, guards
+Commit `459da6e` (24 Dec 2026)
 
 - Made four pages lazy (`loadComponent`). The guard (from Day 14) and the `/quotes/:id` route stay the same.
 - Added `withViewTransitions()` and the same `view-transition-name` on the list and the detail page.
 - The list remembers its last page, so the detail page can show the quote at once (needed for the transition).
 - Added a message when a page cannot be downloaded.
 - Added tests, and one contract check for `GET /api/quotes/{id}`.
+
+## Day 16, task 2: State management, signals first
+24 Dec 2026
+
+- Added `QuotesStore`: one private signal with the list state, `computed()` values, and methods to change it.
+- The list component now only shows the store. `ListPosition` is removed.
+- Fixed: the old remembered list was not a signal, so `computed()` could not see it change.
+- Wrote the rule for when to move to NgRx (in README).
+- Added tests for the store, including concurrent updates.

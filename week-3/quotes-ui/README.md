@@ -114,6 +114,15 @@ The order in `api-interceptors.ts` matters. The answer comes back bottom to top,
 - Added a View Transition: the quote you click moves from the list to its page, and back. Turned off for reduced motion.
 - If a page cannot be downloaded, the app now says so.
 
+### Day 16: state management, signals first
+- Moved the list state into one `QuotesStore` (`quotes-list/quotes.store.ts`). It replaces `ListPosition`.
+- The state is one private signal. Components read it and call methods (`load`, `next`, `previous`, `setSize`).
+
+**When I would move to a store library (NgRx)**
+- Stay with a signals service while one feature owns the data and few places change it (today: one list).
+- Move to NgRx SignalStore when 3 or more unrelated features change the same data, or I write the same loading and error code a third time.
+- Move to the full NgRx Store only if I need a log of every action, or many people share the same state.
+
 ## Problems we found and fixed
 
 | Problem | Fix |
@@ -126,6 +135,7 @@ The order in `api-interceptors.ts` matters. The answer comes back bottom to top,
 | Signal Forms `maxLength()` cuts long pasted text | Same rule |
 | After the error interceptor, every error said "Something unexpected went wrong" while the tests still passed | Components read `AppError`, and tests use the same interceptors as the app |
 | The View Transition only faded: the new page still said "Loading" when the browser took its picture | The list remembers its last page, so the quote is drawn at once and then refreshed |
+| The remembered list was a plain field read inside `computed()`, so `computed()` could not see it change | The list state is now a signal in `QuotesStore` |
 
 ## Angular things I learned
 
@@ -146,7 +156,7 @@ The order in `api-interceptors.ts` matters. The answer comes back bottom to top,
 |---|---|
 | `app.ts`, `app.routes.ts` | Header, messages and routes |
 | `pages/` | Home, quote, login, add quote, add quote (Signal Forms) |
-| `quotes-list/`, `quote-detail/` | The list and one quote |
+| `quotes-list/`, `quote-detail/` | The list, its store, and one quote |
 | `create-quote/` | The reactive form and its rules |
 | `sign-in/` | The login form |
 | `quotes.service.ts`, `auth.service.ts` | Calls to the API |
@@ -155,11 +165,10 @@ The order in `api-interceptors.ts` matters. The answer comes back bottom to top,
 
 ## Tests
 
-69 tests with Vitest, plus 9 contract tests that call the real API. They cover the list, the detail, both forms, login and logout, and the page routes.
-They also run `axe` for accessibility. The 69 tests use a fake HTTP backend. Only the contract tests call the real API. 8 of them passed against SQL Server on 23 December. All 9 passed on SQLite on 24 December.
+76 tests with Vitest, plus 9 contract tests that call the real API. They cover the list, the detail, both forms, login and logout, and the page routes.
+They also run `axe` for accessibility. The 76 tests use a fake HTTP backend. Only the contract tests call the real API. 8 of them passed against SQL Server on 23 December. All 9 passed on SQLite on 24 December.
 
 ## Not done yet
 
 - A check with a screen reader (VoiceOver).
-- State management (the second Day 16 task).
 - Deploy to Azure Static Web Apps (Day 17).

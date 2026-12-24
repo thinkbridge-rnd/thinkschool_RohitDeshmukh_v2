@@ -4,33 +4,33 @@
   <div class="controls">
     <label>
       Per page
-      <select #sizeSelect [value]="size()" (change)="setSize(sizeSelect.value)">
+      <select #sizeSelect [value]="store.size()" (change)="setSize(sizeSelect.value)">
         @for (option of sizes; track option) {
-          <option [value]="option" [selected]="option === size()">{{ option }}</option>
+          <option [value]="option" [selected]="option === store.size()">{{ option }}</option>
         }
       </select>
     </label>
     <div class="pager">
-      <button type="button" (click)="previous()" [disabled]="page() === 1">Previous</button>
-      <span class="page" aria-live="polite">Page {{ page() }}</span>
-      <button type="button" (click)="next()" [disabled]="!hasNext()">Next</button>
+      <button type="button" (click)="store.previous()" [disabled]="store.page() === 1">Previous</button>
+      <span class="page" aria-live="polite">Page {{ store.page() }}</span>
+      <button type="button" (click)="store.next()" [disabled]="!store.hasNext()">Next</button>
     </div>
   </div>
 
-  @if (errorMessage()) {
+  @if (store.error()) {
     <div role="alert" class="error">
-      <p>{{ errorMessage() }}</p>
-      <button type="button" (click)="retry()">Try again</button>
+      <p>{{ store.error() }}</p>
+      <button type="button" (click)="store.load()">Try again</button>
     </div>
-  } @else if (count() > 0) {
+  } @else if (store.count() > 0) {
     <p class="summary" data-testid="summary">
-      {{ count() }} {{ count() === 1 ? 'quote' : 'quotes' }} on this page.
-      @if (longest(); as top) {
+      {{ store.count() }} {{ store.count() === 1 ? 'quote' : 'quotes' }} on this page.
+      @if (store.longest(); as top) {
         Longest: #{{ top.id }} by {{ top.author }} ({{ top.text.length }} characters).
       }
     </p>
     <ul>
-      @for (quote of quotes(); track quote.id) {
+      @for (quote of store.quotes(); track quote.id) {
         <li>
           <blockquote [style.view-transition-name]="'quote-' + quote.id">{{ quote.text }}</blockquote>
           <div class="meta">
@@ -40,7 +40,7 @@
         </li>
       }
     </ul>
-  } @else if (state().status === 'loading') {
+  } @else if (store.status() === 'loading') {
     <p role="status">Loading quotes…</p>
   } @else {
     <p>No quotes on this page.</p>

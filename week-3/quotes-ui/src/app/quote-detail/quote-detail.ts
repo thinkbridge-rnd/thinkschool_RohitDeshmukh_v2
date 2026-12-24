@@ -5,7 +5,7 @@ import { catchError, map, of, startWith, switchMap } from 'rxjs';
 import { AppError } from '../http/app-error';
 import { Quote } from '../quote.model';
 import { QuotesService } from '../quotes.service';
-import { ListPosition } from '../quotes-list/list-position.service';
+import { QuotesStore } from '../quotes-list/quotes.store';
 
 /** Everything the detail view can be showing. One union = it can never be "loading" and "loaded" at once. */
 type DetailState =
@@ -27,7 +27,7 @@ function toErrorMessage(error: unknown): string {
 })
 export class QuoteDetail {
   private readonly quotesService = inject(QuotesService);
-  private readonly list = inject(ListPosition);
+  private readonly list = inject(QuotesStore);
 
   /** Which quote to show. */
   readonly id = input.required<number>();

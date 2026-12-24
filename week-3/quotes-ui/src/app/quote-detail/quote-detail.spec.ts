@@ -5,7 +5,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { apiInterceptors } from '../http/api-interceptors';
 import { failEveryAttempt } from '../http/testing';
-import { ListPosition } from '../quotes-list/list-position.service';
+import { QuotesStore } from '../quotes-list/quotes.store';
 import { RETRY_DELAY_MS } from '../http/retry.interceptor';
 import { Quote } from '../quote.model';
 import { QuoteDetail } from './quote-detail';
@@ -22,6 +22,12 @@ describe('QuoteDetail', () => {
   const choose = async (id: number) => {
     fixture.componentRef.setInput('id', id);
     await fixture.whenStable();
+  };
+
+  /** The list was open before: the store holds its page. */
+  const listHolds = (quotes: Quote[]) => {
+    TestBed.inject(QuotesStore).load();
+    http.expectOne((r) => r.url === '/api/quotes').flush(quotes);
   };
 
   beforeEach(async () => {
@@ -98,7 +104,7 @@ describe('QuoteDetail', () => {
   });
 
   it('shows the copy the list already has while loading, then the fresh one', async () => {
-    TestBed.inject(ListPosition).remember(1, 5, [{ id: 2, author: 'Cicero', text: 'Old copy.' }]);
+    listHolds([quote(2, 'Old copy.', 'Cicero')]);
     await choose(2);
     expect(text()).toContain('Old copy.'); // on screen at once: the View Transition has something to move to
 
@@ -108,7 +114,7 @@ describe('QuoteDetail', () => {
   });
 
   it('drops the remembered copy when the API says the quote is gone', async () => {
-    TestBed.inject(ListPosition).remember(1, 5, [{ id: 2, author: 'Cicero', text: 'Old copy.' }]);
+    listHolds([quote(2, 'Old copy.', 'Cicero')]);
     await choose(2);
     http.expectOne('/api/quotes/2').flush(null, { status: 404, statusText: 'Not Found' });
     await fixture.whenStable();
