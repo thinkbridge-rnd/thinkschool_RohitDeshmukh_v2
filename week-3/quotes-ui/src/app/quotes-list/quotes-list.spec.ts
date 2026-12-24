@@ -145,4 +145,17 @@ describe('QuotesList', () => {
 
     expect(TestBed.inject(Title).getTitle()).toBe('Quotes, page 1 (2 shown)');
   });
+
+  it('coming back shows the last page at once, then refreshes it', async () => {
+    expectRequest(1, 5).flush([quote(1, 'seen before')]);
+    await fixture.whenStable();
+
+    const again = TestBed.createComponent(QuotesList);
+    await again.whenStable();
+    expect((again.nativeElement as HTMLElement).textContent).toContain('seen before');
+
+    expectRequest(1, 5).flush([quote(1, 'updated')]);
+    await again.whenStable();
+    expect((again.nativeElement as HTMLElement).textContent).toContain('updated');
+  });
 });

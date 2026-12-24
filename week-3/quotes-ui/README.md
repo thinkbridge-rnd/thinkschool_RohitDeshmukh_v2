@@ -3,13 +3,17 @@
 An Angular 21 app for my Quotes API (the .NET API from Week 1).
 You can see quotes, open one quote, log in, add a quote and log out.
 
-This file is what we did on Day 13, 14 and 15 (21 to 23 December 2026).
+This file is what we did on Day 13 to Day 16 (21 to 24 December 2026).
 
 ## How to run
 
 You need two terminals.
 
 1. Start SQL Server (Docker), then the API (from the repo root). Put your SQL password in place of `<your-sql-password>`. The API listens on `http://localhost:5071`.
+
+```bash
+docker start sqlserver
+```
 
 ```bash
 cd master-project/QuotesApi
@@ -21,7 +25,7 @@ Database__Password='<your-sql-password>' dotnet run --launch-profile http
 ```bash
 cd week-3/quotes-ui
 npm install
-npx ng serve --proxy-config proxy.conf.json
+npm start
 ```
 
 Open `http://localhost:4200`.
@@ -33,7 +37,12 @@ Tests and build:
 ```bash
 npx ng test --watch=false
 npx ng build
-npm run test:contract    # needs the API running
+```
+
+Contract test (the API must be running). It calls the real API. With a user it runs all 9 checks, without one it skips 1.
+
+```bash
+CONTRACT_EMAIL='<email>' CONTRACT_PASSWORD='<password>' npm run test:contract
 ```
 
 ## Pages
@@ -45,6 +54,8 @@ npm run test:contract    # needs the API running
 | `/login` | Email and password | No |
 | `/quotes/new` | Add a quote (reactive form) | Yes |
 | `/quotes/new-signal` | Add a quote (Signal Forms) | Yes |
+
+Only the home page is in the first download. The other pages are downloaded when you first open them (lazy loading).
 
 ## API calls used
 
@@ -89,6 +100,20 @@ This works only with `ng serve`. A deployed app will need CORS or a linked backe
 - Added three interceptors in `src/app/http/`: errors to one `AppError` type, token header, retry for GET only.
 - Components now show a friendly message from `AppError`.
 
+| Interceptor | What it does |
+|---|---|
+| `errorInterceptor` | Turns every failure into one `AppError` with a friendly message |
+| `authInterceptor` | Adds the token, only to our own `/api/` calls |
+| `retryInterceptor` | Retries a failed `GET` 2 times (after 0.5 s, then 1 s). Never a `POST`, so no double quotes |
+
+The order in `api-interceptors.ts` matters. The answer comes back bottom to top, so the error interceptor sees a failure last, after the retries.
+
+### Day 16: routing, lazy loading, guards
+- Made the login, quote and both add pages lazy (`loadComponent`). The first download went from 359 kB to 285 kB.
+- The guard from Day 14 runs before the download: if you are logged out, the add page code is not fetched.
+- Added a View Transition: the quote you click moves from the list to its page, and back. Turned off for reduced motion.
+- If a page cannot be downloaded, the app now says so.
+
 ## Problems we found and fixed
 
 | Problem | Fix |
@@ -100,6 +125,7 @@ This works only with `ng serve`. A deployed app will need CORS or a linked backe
 | Signal Forms `required()` accepts only spaces | Wrote my own `validate()` rule that trims first |
 | Signal Forms `maxLength()` cuts long pasted text | Same rule |
 | After the error interceptor, every error said "Something unexpected went wrong" while the tests still passed | Components read `AppError`, and tests use the same interceptors as the app |
+| The View Transition only faded: the new page still said "Loading" when the browser took its picture | The list remembers its last page, so the quote is drawn at once and then refreshed |
 
 ## Angular things I learned
 
@@ -110,6 +136,8 @@ This works only with `ng serve`. A deployed app will need CORS or a linked backe
 - **`inject()`** instead of constructor injection.
 - **Routing:** route params and query params can come in as component inputs. A guard protects a page.
 - **Forms:** reactive forms use `FormGroup` and `FormControl`. In Signal Forms the data is just a signal.
+- **Lazy loading:** `loadComponent` with `import()`. A guard runs before the code is downloaded.
+- **View Transitions:** `withViewTransitions()`, and the same `view-transition-name` on both pages.
 - **Accessibility:** use `aria-disabled` on a button while saving, so keyboard focus is not lost.
 
 ## Main files (`src/app`)
@@ -127,11 +155,11 @@ This works only with `ng serve`. A deployed app will need CORS or a linked backe
 
 ## Tests
 
-65 tests with Vitest, plus 8 contract tests that call the real API. They cover the list, the detail, both forms, login and logout, and the page routes.
-They also run `axe` for accessibility. The 65 tests use a fake HTTP backend. Only the contract tests call the real API.
+69 tests with Vitest, plus 9 contract tests that call the real API. They cover the list, the detail, both forms, login and logout, and the page routes.
+They also run `axe` for accessibility. The 69 tests use a fake HTTP backend. Only the contract tests call the real API. 8 of them passed against SQL Server on 23 December. All 9 passed on SQLite on 24 December.
 
 ## Not done yet
 
 - A check with a screen reader (VoiceOver).
-- Lazy loading of pages and View Transitions (Day 16).
+- State management (the second Day 16 task).
 - Deploy to Azure Static Web Apps (Day 17).

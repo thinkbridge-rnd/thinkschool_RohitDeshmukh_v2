@@ -43,10 +43,21 @@ Commit `ae198f0` (22 Dec 2026)
 - Added tests for the new page.
 
 ## Day 15: HttpClient + interceptors
-Not committed yet (23 Dec 2026)
+Commit `5c70459` (23 Dec 2026)
 
 - Added a contract test against the real API (`contract/`, `npm run test:contract`).
 - Added `authInterceptor` (token only for `/api/`), `retryInterceptor` (GET only, 2 retries) and `errorInterceptor`.
 - Added the `AppError` type with a friendly message and field errors. It replaces `problem.ts`.
 - Changed the components to use `AppError`, and removed the manual token header.
 - Added tests for the interceptors.
+- The contract test passed 8 of 8 against the API on SQL Server.
+- Fixed: after the error interceptor, the screens could not read errors, but the old tests still passed. The tests now use the same interceptors as the app.
+
+## Day 16: Routing, lazy loading, guards
+24 Dec 2026
+
+- Made four pages lazy (`loadComponent`). The guard (from Day 14) and the `/quotes/:id` route stay the same.
+- Added `withViewTransitions()` and the same `view-transition-name` on the list and the detail page.
+- The list remembers its last page, so the detail page can show the quote at once (needed for the transition).
+- Added a message when a page cannot be downloaded.
+- Added tests, and one contract check for `GET /api/quotes/{id}`.

@@ -5,6 +5,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { apiInterceptors } from '../http/api-interceptors';
 import { failEveryAttempt } from '../http/testing';
+import { ListPosition } from '../quotes-list/list-position.service';
 import { RETRY_DELAY_MS } from '../http/retry.interceptor';
 import { Quote } from '../quote.model';
 import { QuoteDetail } from './quote-detail';
@@ -94,5 +95,25 @@ describe('QuoteDetail', () => {
     await fixture.whenStable();
 
     expect(text()).toContain('Newest choice.');
+  });
+
+  it('shows the copy the list already has while loading, then the fresh one', async () => {
+    TestBed.inject(ListPosition).remember(1, 5, [{ id: 2, author: 'Cicero', text: 'Old copy.' }]);
+    await choose(2);
+    expect(text()).toContain('Old copy.'); // on screen at once: the View Transition has something to move to
+
+    http.expectOne('/api/quotes/2').flush(quote(2, 'Fresh copy.'));
+    await fixture.whenStable();
+    expect(text()).toContain('Fresh copy.');
+  });
+
+  it('drops the remembered copy when the API says the quote is gone', async () => {
+    TestBed.inject(ListPosition).remember(1, 5, [{ id: 2, author: 'Cicero', text: 'Old copy.' }]);
+    await choose(2);
+    http.expectOne('/api/quotes/2').flush(null, { status: 404, statusText: 'Not Found' });
+    await fixture.whenStable();
+
+    expect(text()).not.toContain('Old copy.');
+    expect(text()).toContain('does not exist');
   });
 });

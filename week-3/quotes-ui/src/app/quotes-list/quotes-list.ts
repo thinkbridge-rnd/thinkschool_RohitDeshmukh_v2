@@ -2,7 +2,7 @@ import { Component, computed, effect, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
-import { catchError, map, of, startWith, switchMap } from 'rxjs';
+import { catchError, map, of, startWith, switchMap, tap } from 'rxjs';
 
 import { AppError } from '../http/app-error';
 import { Quote } from '../quote.model';
@@ -51,6 +51,7 @@ export class QuotesList {
     toObservable(this.request).pipe(
       switchMap(({ page, size }) =>
         this.quotesService.getQuotes(page, size).pipe(
+          tap((quotes) => this.position.remember(page, size, quotes)),
           map((quotes): LoadState => ({ status: 'loaded', quotes })),
           catchError((error: unknown) => of<LoadState>({ status: 'error', message: toErrorMessage(error) })),
           startWith(LOADING),
@@ -63,7 +64,8 @@ export class QuotesList {
   // ---- Derived values: computed() caches them and re-runs only when an input signal changes -------------------
   protected readonly quotes = computed(() => {
     const state = this.state();
-    return state.status === 'loaded' ? state.quotes : [];
+    if (state.status === 'loaded') return state.quotes;
+    return state.status === 'loading' ? this.position.remembered(this.page(), this.size()) : [];
   });
   protected readonly errorMessage = computed(() => {
     const state = this.state();

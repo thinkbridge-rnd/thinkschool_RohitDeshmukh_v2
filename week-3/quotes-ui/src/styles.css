@@ -135,5 +135,10 @@ button[aria-disabled='true'] { opacity: 0.5; cursor: progress; }
   button:active:not(:disabled) { transform: none; }
 }
 
+/* View Transitions have their own pseudo-elements, which the rules above do not reach */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+
 /* Plain text links follow the neutral palette, not the browser blue */
 .card > a, a.back { color: var(--color-text); font-size: 14px; line-height: 20px; justify-self: start; }
