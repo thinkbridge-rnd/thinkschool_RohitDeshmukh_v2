@@ -1,4 +1,5 @@
 using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using Azure.Core;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -18,6 +19,8 @@ public class GatewayFunction(TokenCredential identity, IConfiguration settings)
         string path,
         CancellationToken ct)
     {
+        if (path == "whoami" && request.Method == "GET") return await WhoAmIAsync(ct);
+
         // Only what the app uses. Nothing else can be reached with the Function's identity.
         var allowed = path == "quotes" || path.StartsWith("quotes/") || (request.Method == "POST" && path.StartsWith("auth/"));
         if (!allowed) return new NotFoundResult();
@@ -39,9 +42,7 @@ public class GatewayFunction(TokenCredential identity, IConfiguration settings)
         else if (request.Method == "GET")
         {
             // Reading without a login: Azure gives the Function a token for its own identity.
-            var scope = new TokenRequestContext([$"{settings["QuotesApi:Audience"]}/.default"]);
-            var token = await identity.GetTokenAsync(scope, ct);
-            call.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token.Token);
+            call.Headers.Authorization = await IdentityTokenAsync(ct);
         }
 
         using var answer = await Api.SendAsync(call, ct);
@@ -57,5 +58,32 @@ public class GatewayFunction(TokenCredential identity, IConfiguration settings)
             ContentType = answer.Content.Headers.ContentType?.ToString(),
             Content = body.Length > 0 ? body : null, // logout answers 204, which must have no body
         };
+    }
+
+    private async Task<AuthenticationHeaderValue> IdentityTokenAsync(CancellationToken ct)
+    {
+        var scope = new TokenRequestContext([$"{settings["QuotesApi:Audience"]}/.default"]);
+        var token = await identity.GetTokenAsync(scope, ct);
+        return new AuthenticationHeaderValue("Bearer", token.Token);
+    }
+
+    /// <summary>
+    /// Proof that the API accepts the Function's token. Reading is open to everyone, so a good list proves nothing:
+    /// this tries a write instead. The body is empty, so nothing can be saved. The token is never returned.
+    /// </summary>
+    private async Task<IActionResult> WhoAmIAsync(CancellationToken ct)
+    {
+        using var write = new HttpRequestMessage(HttpMethod.Post, $"{settings["QuotesApi:BaseUrl"]}/api/quotes")
+        {
+            Content = JsonContent.Create(new { }),
+        };
+        write.Headers.Authorization = await IdentityTokenAsync(ct);
+        using var answer = await Api.SendAsync(write, ct);
+
+        return new OkObjectResult(new
+        {
+            writeWithFunctionToken = (int)answer.StatusCode,
+            meaning = "403: the API knows the Function but it may not write. 401: the API rejected its token.",
+        });
     }
 }

@@ -110,3 +110,6 @@ Commit `459da6e` (24 Dec 2026)
 - Added `staticwebapp.config.json` (opening `/quotes/1` directly works), an icon and a page description.
 - Added a small Function (`week-3/quotes-gateway/`) as the site's `/api`, with a managed identity.
 - Added a GitHub workflow that tests, builds and uploads the app.
+- Fixed: the API rejected the Function's token (no role). Reading worked only because it is open. Added the `quotes.read` app role, and `/api/whoami` to prove it (401 before, 403 after).
+- Fixed: `/robots.txt` answered with the app's page, so Lighthouse SEO was 91.
+- Added the custom domain `quotes.seerohit.works`.
