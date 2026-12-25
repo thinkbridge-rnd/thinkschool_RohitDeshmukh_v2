@@ -45,6 +45,16 @@ Contract test (the API must be running). It calls the real API. With a user it r
 CONTRACT_EMAIL='<email>' CONTRACT_PASSWORD='<password>' npm run test:contract
 ```
 
+## Live on Azure
+
+https://purple-ocean-0542b7a00.6.azurestaticapps.net
+
+`Browser -> Static Web App -> /api -> Function (managed identity) -> Quotes API -> Azure SQL`
+
+- The Function is in `week-3/quotes-gateway/`. It passes quote and login calls to the API.
+- A logged-in user's own token goes through. Reading without a login uses the Function's identity, so there is no stored secret.
+- `.github/workflows/deploy-swa.yml` tests, builds and uploads the app. The Function and the API are deployed by hand.
+
 ## Pages
 
 | Address | What is there | Login needed |
@@ -173,4 +183,4 @@ They also run `axe` for accessibility. The 83 tests use a fake HTTP backend. Onl
 ## Not done yet
 
 - A check with a screen reader (VoiceOver).
-- Deploy to Azure Static Web Apps (Day 17).
+- A custom domain for the live site.

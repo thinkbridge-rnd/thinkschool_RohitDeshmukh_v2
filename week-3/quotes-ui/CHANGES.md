@@ -103,3 +103,10 @@ Commit `459da6e` (24 Dec 2026)
 - The quote page heading is now "Quote 1" (it was "Quote detail"), and "(quote #1)" after the author is gone.
 - In the list, the number is on the same line as the quote.
 - The message after adding a quote says "Quote 7 by Seneca added.", without "#".
+
+## Day 17: live on Azure Static Web Apps
+25 Dec 2026
+
+- Added `staticwebapp.config.json` (opening `/quotes/1` directly works), an icon and a page description.
+- Added a small Function (`week-3/quotes-gateway/`) as the site's `/api`, with a managed identity.
+- Added a GitHub workflow that tests, builds and uploads the app.
