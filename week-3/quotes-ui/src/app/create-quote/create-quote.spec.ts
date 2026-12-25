@@ -47,6 +47,7 @@ describe('CreateQuote', () => {
     (await axe.run(el, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } })).violations.map((v) => v.id);
 
   beforeEach(async () => {
+    sessionStorage.clear();
     TestBed.configureTestingModule({
       imports: [CreateQuote],
       providers: [provideZonelessChangeDetection(), provideHttpClient(withInterceptors(apiInterceptors)), provideHttpClientTesting(), provideRouter([])],
@@ -154,6 +155,7 @@ describe('CreateQuote', () => {
     await fill('Ada', 'Hello');
     await submit();
     http.expectOne('/api/quotes').flush(null, { status: 401, statusText: 'Unauthorized' });
+    http.expectOne('/api/auth/refresh').flush(null, { status: 401, statusText: 'Unauthorized' });
     await fixture.whenStable();
 
     expect(expired).toBe(1);

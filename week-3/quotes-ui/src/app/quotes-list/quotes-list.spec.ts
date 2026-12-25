@@ -24,6 +24,12 @@ describe('QuotesList', () => {
     button?.click();
     await fixture.whenStable();
   };
+  const pageBox = () => el.querySelector('input[type="number"]') as HTMLInputElement;
+  const typePage = async (value: string) => {
+    pageBox().value = value;
+    pageBox().dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+  };
   /** The one in-flight GET /api/quotes with these query params. */
   const expectRequest = (page: number, size: number): TestRequest =>
     http.expectOne((r) => r.url === '/api/quotes' && r.params.get('page') === `${page}` && r.params.get('size') === `${size}`);
@@ -46,15 +52,36 @@ describe('QuotesList', () => {
     expectRequest(1, 5); // answered nothing yet
   });
 
-  it('renders quotes and derives the count and the longest quote', async () => {
-    expectRequest(1, 5).flush([quote(1, 'short'), quote(2, 'the longest one of all', 'Grace'), quote(3, 'mid size')]);
+  it('renders each quote with its number and a plain View button', async () => {
+    expectRequest(1, 5).flush([quote(1, 'short'), quote(2, 'longer', 'Grace')]);
     await fixture.whenStable();
 
-    expect(el.querySelectorAll('li').length).toBe(3);
-    const summary = el.querySelector('[data-testid="summary"]')?.textContent ?? '';
-    expect(summary).toContain('3 quotes on this page');
-    expect(summary).toContain('#2 by Grace (22 characters)');
+    expect(el.querySelectorAll('li').length).toBe(2);
+    expect([...el.querySelectorAll('.number')].map((n) => n.textContent)).toEqual(['1', '2']);
+    expect(el.querySelector('li a')?.textContent?.trim()).toBe('View');
+    expect(text()).not.toContain('#');
     expect(text()).not.toContain('Loading quotes');
+  });
+
+  it('shows the total pages and jumps to the typed page, staying inside the range', async () => {
+    const total = { headers: { 'X-Total-Count': '12' } };
+    expectRequest(1, 5).flush([quote(1, 'a')], total);
+    await fixture.whenStable();
+    expect(el.querySelector('[data-testid="total-pages"]')?.textContent).toBe('of 3');
+
+    await typePage('3');
+    expectRequest(3, 5).flush([quote(11, 'last page')], total);
+    await fixture.whenStable();
+    expect([...el.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Next')?.disabled).toBe(true);
+
+    await typePage(''); // an empty box changes nothing
+    expect(pageBox().value).toBe('3');
+
+    await typePage('0');
+    expectRequest(1, 5).flush([quote(1, 'a')], total);
+    await typePage('99');
+    expect(pageBox().value).toBe('3');
+    expectRequest(3, 5).flush([quote(11, 'last page')], total);
   });
 
   it('shows the empty state for an empty list', async () => {
@@ -96,7 +123,7 @@ describe('QuotesList', () => {
     expectRequest(2, 5).flush([quote(6, 'page two')]);
     await fixture.whenStable();
 
-    expect(text()).toContain('Page 2');
+    expect(pageBox().value).toBe('2');
     expect(text()).toContain('page two');
     expect(previous()?.disabled).toBe(false);
   });
@@ -115,7 +142,7 @@ describe('QuotesList', () => {
 
     expectRequest(1, 10).flush([quote(1, 'ten per page')]);
     await fixture.whenStable();
-    expect(text()).toContain('Page 1');
+    expect(pageBox().value).toBe('1');
   });
 
   it('cancels the old request when a newer one starts, so a stale response cannot win', async () => {
@@ -136,7 +163,7 @@ describe('QuotesList', () => {
     newest.flush([quote(21, 'the newest answer')]);
     await fixture.whenStable();
     expect(text()).toContain('the newest answer');
-    expect(text()).toContain('Page 1');
+    expect(pageBox().value).toBe('1');
   });
 
   it('keeps the browser tab title in sync (the one effect)', async () => {

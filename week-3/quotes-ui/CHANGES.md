@@ -70,3 +70,36 @@ Commit `459da6e` (24 Dec 2026)
 - Fixed: the old remembered list was not a signal, so `computed()` could not see it change.
 - Wrote the rule for when to move to NgRx (in README).
 - Added tests for the store, including concurrent updates.
+
+## Small list and form changes
+25 Dec 2026
+
+- Removed the "quotes on this page / longest quote" line.
+- Gave the arrow in the Per page dropdown proper space.
+- Moved Previous / Next to the bottom. The page number can be typed to jump, and it shows the total pages.
+- The button now says "View". The quote number is at the top of the card, without "#".
+- The add-quote pages have "Reactive form" and "Signal form" buttons at the top, instead of links at the bottom.
+- API: `GET /api/quotes` also sends an `X-Total-Count` header. The body is the same as before.
+
+## Token refresh
+25 Dec 2026
+
+- The access token lasts 15 minutes. When a call gets 401, the app now asks `/api/auth/refresh` for a new pair and sends the call again.
+- A refresh token works only once, so calls that fail together share one refresh. Sending it twice would revoke the whole token family.
+- If the refresh is refused, the user is asked to log in again, as before.
+
+## Stay logged in after a reload
+25 Dec 2026
+
+- The tokens are now also saved in `sessionStorage`. A reload keeps you logged in; closing the tab or logging out removes them.
+- The price: any script running on the page could read them. Keeping them only in memory was safer.
+- Do not use the browser's "Duplicate tab" while logged in: both tabs would hold the same refresh token, and using it twice logs both out.
+
+## Date on the quote page
+25 Dec 2026
+
+- The quote page shows "Created on". The API already sends the date, so the API did not change.
+- "Created by" is not shown: the API does not send who added a quote.
+- The quote page heading is now "Quote 1" (it was "Quote detail"), and "(quote #1)" after the author is gone.
+- In the list, the number is on the same line as the quote.
+- The message after adding a quote says "Quote 7 by Seneca added.", without "#".

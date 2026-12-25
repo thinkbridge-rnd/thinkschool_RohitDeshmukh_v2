@@ -1,5 +1,5 @@
 <section aria-labelledby="detail-heading" class="detail">
-  <h1 id="detail-heading">Quote detail</h1>
+  <h1 id="detail-heading">Quote {{ id() }}</h1>
 
   @if (errorMessage()) {
     <div role="alert" class="error">
@@ -8,7 +8,10 @@
     </div>
   } @else if (quote(); as q) {
     <blockquote [style.view-transition-name]="'quote-' + q.id">{{ q.text }}</blockquote>
-    <p><cite>{{ q.author }}</cite> (quote #{{ q.id }})</p>
+    <p><cite>{{ q.author }}</cite></p>
+    @if (q.createdAt) {
+      <p class="created">Created on {{ q.createdAt | date: 'd MMM y' }}</p>
+    }
   } @else {
     <p role="status">Loading quote…</p>
   }

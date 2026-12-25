@@ -4,10 +4,21 @@
 
 .controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-200); }
 .controls label { display: flex; align-items: center; gap: var(--space-75); font-size: 14px; line-height: 20px; font-weight: 500; }
-.pager { display: flex; align-items: center; gap: var(--space-100); }
-.page { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--color-text-muted); }
+/* Our own arrow, so it has the same space on its right as the number has on its left. */
+.controls select {
+  appearance: none;
+  padding-right: var(--space-400);
+  background: var(--color-surface)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23181818' stroke-width='1.5'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E")
+    no-repeat right var(--space-100) center;
+}
 
-.summary { font-size: 14px; line-height: 20px; color: var(--color-text-muted); }
+.pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-100); }
+.pager label { display: flex; align-items: center; gap: var(--space-75); }
+.pager label, .pager span, .number { font-size: 14px; line-height: 20px; font-weight: 500; }
+.pager input { width: 88px; text-align: center; }
+.number, .pager span { color: var(--color-text-muted); }
+.line { display: flex; align-items: baseline; gap: var(--space-100); }
 
 ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-100); }
 li {

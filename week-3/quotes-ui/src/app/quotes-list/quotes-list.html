@@ -10,11 +10,6 @@
         }
       </select>
     </label>
-    <div class="pager">
-      <button type="button" (click)="store.previous()" [disabled]="store.page() === 1">Previous</button>
-      <span class="page" aria-live="polite">Page {{ store.page() }}</span>
-      <button type="button" (click)="store.next()" [disabled]="!store.hasNext()">Next</button>
-    </div>
   </div>
 
   @if (store.error()) {
@@ -23,19 +18,16 @@
       <button type="button" (click)="store.load()">Try again</button>
     </div>
   } @else if (store.count() > 0) {
-    <p class="summary" data-testid="summary">
-      {{ store.count() }} {{ store.count() === 1 ? 'quote' : 'quotes' }} on this page.
-      @if (store.longest(); as top) {
-        Longest: #{{ top.id }} by {{ top.author }} ({{ top.text.length }} characters).
-      }
-    </p>
     <ul>
       @for (quote of store.quotes(); track quote.id) {
         <li>
-          <blockquote [style.view-transition-name]="'quote-' + quote.id">{{ quote.text }}</blockquote>
+          <div class="line">
+            <span class="number">{{ quote.id }}</span>
+            <blockquote [style.view-transition-name]="'quote-' + quote.id">{{ quote.text }}</blockquote>
+          </div>
           <div class="meta">
             <cite>{{ quote.author }}</cite>
-            <a class="button" [routerLink]="['/quotes', quote.id]">View #{{ quote.id }}</a>
+            <a class="button" [routerLink]="['/quotes', quote.id]" [attr.aria-label]="'View quote ' + quote.id">View</a>
           </div>
         </li>
       }
@@ -45,4 +37,16 @@
   } @else {
     <p>No quotes on this page.</p>
   }
+
+  <nav class="pager" aria-label="Pages">
+    <button type="button" (click)="store.previous()" [disabled]="store.page() === 1">Previous</button>
+    <label>
+      Page
+      <input #pageBox type="number" min="1" [max]="store.totalPages()" [value]="store.page()" (change)="jump(pageBox)" />
+    </label>
+    @if (store.totalPages(); as last) {
+      <span data-testid="total-pages">of {{ last }}</span>
+    }
+    <button type="button" (click)="store.next()" [disabled]="!store.hasNext()">Next</button>
+  </nav>
 </section>

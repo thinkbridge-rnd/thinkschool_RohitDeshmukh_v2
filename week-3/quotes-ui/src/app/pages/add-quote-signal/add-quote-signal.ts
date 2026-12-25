@@ -1,10 +1,11 @@
 import { Component, Injector, afterNextRender, inject, signal } from '@angular/core';
 import { FormField, form, submit, validate } from '@angular/forms/signals';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { AuthService } from '../../auth.service';
 import { QuoteDraft } from '../../create-quote/quote-draft.service';
+import { FormSwitch } from '../../form-switch/form-switch';
 import { NoticeService } from '../../notice.service';
 import { AppError } from '../../http/app-error';
 import { AUTHOR_MAX_LENGTH, TEXT_MAX_LENGTH } from '../../quote.model';
@@ -21,7 +22,7 @@ function check(value: string, emptyMessage: string, max: number) {
 /** The create-quote form again, this time with Signal Forms (preview). */
 @Component({
   selector: 'app-add-quote-signal-page',
-  imports: [FormField, RouterLink],
+  imports: [FormField, FormSwitch],
   templateUrl: './add-quote-signal.html',
 })
 export class AddQuoteSignalPage {
@@ -65,7 +66,7 @@ export class AddQuoteSignalPage {
         const { author, text } = this.model();
         try {
           const quote = await firstValueFrom(this.quotesService.createQuote({ author: author.trim(), text: text.trim() }));
-          this.notice.show(`Quote #${quote.id} by ${quote.author} added.`);
+          this.notice.show(`Quote ${quote.id} by ${quote.author} added.`);
           await this.router.navigate(['/quotes', quote.id]);
           return undefined;
         } catch (error) {

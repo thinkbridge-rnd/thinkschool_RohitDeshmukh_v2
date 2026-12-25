@@ -23,6 +23,7 @@ describe('API interceptors', () => {
   }
 
   beforeEach(() => {
+    sessionStorage.clear();
     vi.useFakeTimers(); // so the test decides when the retry wait is over
     result = undefined;
     TestBed.configureTestingModule({
@@ -55,6 +56,70 @@ describe('API interceptors', () => {
         get(url);
         expect(http.expectOne(url).request.headers.has('Authorization')).toBe(false);
       }
+    });
+  });
+
+  describe('expired access token', () => {
+    const newPair = { access_token: 'token-2', refresh_token: 'r2', expires_in: 900 };
+    const token = (url = '/api/quotes') => {
+      const call = http.expectOne(url);
+      return { call, header: call.request.headers.get('Authorization') };
+    };
+
+    it('refreshes and sends the call again with the new token', () => {
+      logIn();
+      post();
+      token().call.flush(null, fail(401));
+
+      const refresh = http.expectOne('/api/auth/refresh');
+      expect(refresh.request.body).toEqual({ refresh_token: 'r' });
+      refresh.flush(newPair);
+
+      const second = token();
+      expect(second.header).toBe('Bearer token-2');
+      second.call.flush({ id: 1 });
+      expect(result).toEqual({ id: 1 });
+    });
+
+    it('two calls that fail together share one refresh', () => {
+      logIn();
+      post('/api/quotes');
+      post('/api/collections');
+      http.expectOne('/api/quotes').flush(null, fail(401));
+      http.expectOne('/api/collections').flush(null, fail(401));
+
+      http.expectOne('/api/auth/refresh').flush(newPair); // expectOne: exactly one
+
+      expect(token('/api/quotes').header).toBe('Bearer token-2');
+      expect(token('/api/collections').header).toBe('Bearer token-2');
+    });
+
+    it('gives the first 401 back when the refresh is refused', () => {
+      logIn();
+      post();
+      http.expectOne('/api/quotes').flush(null, fail(401));
+      http.expectOne('/api/auth/refresh').flush(null, fail(401));
+
+      expect((result as AppError).status).toBe(401);
+    });
+  });
+
+  describe('saved login', () => {
+    it('survives a reload', () => {
+      logIn();
+      TestBed.resetTestingModule(); // like a reload: every service is created again
+      TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+
+      expect(TestBed.inject(AuthService).token()).toBe('token-1');
+      http = TestBed.inject(HttpTestingController);
+    });
+
+    it('is removed by logout', () => {
+      logIn();
+      TestBed.inject(AuthService).logout().subscribe();
+      http.expectOne('/api/auth/logout').flush(null);
+
+      expect(sessionStorage.length).toBe(0);
     });
   });
 

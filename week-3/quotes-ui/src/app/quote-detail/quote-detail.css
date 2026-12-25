@@ -10,3 +10,5 @@
 
 p { color: var(--color-text-muted); }
 blockquote { color: var(--color-text); font-weight: 500; }
+
+.created { font-size: 14px; line-height: 20px; }

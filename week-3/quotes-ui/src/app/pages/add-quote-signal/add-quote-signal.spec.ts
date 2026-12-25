@@ -37,6 +37,7 @@ describe('AddQuoteSignalPage (Signal Forms)', () => {
     (await axe.run(el, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } })).violations.map((v) => v.id);
 
   beforeEach(async () => {
+    sessionStorage.clear();
     TestBed.configureTestingModule({
       imports: [AddQuoteSignalPage],
       providers: [provideZonelessChangeDetection(), provideHttpClient(withInterceptors(apiInterceptors)), provideHttpClientTesting(), provideRouter([])],

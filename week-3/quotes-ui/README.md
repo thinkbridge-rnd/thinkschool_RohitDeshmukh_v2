@@ -30,7 +30,7 @@ npm start
 
 Open `http://localhost:4200`.
 To log in, use the seed user of the API: the email is `Seed:Email` in `appsettings.Development.json`, and the password is your `Seed:Password` user-secret.
-If you reload the page you are logged out, because the token is kept only in memory.
+The login is saved in `sessionStorage`: a reload keeps you logged in, and closing the tab logs you out.
 
 Tests and build:
 
@@ -61,10 +61,11 @@ Only the home page is in the first download. The other pages are downloaded when
 
 | Call | Used for |
 |---|---|
-| `GET /api/quotes?page=N&size=N` | The list. Returns a plain array of `{ id, author, text }` |
+| `GET /api/quotes?page=N&size=N` | The list. Returns a plain array of `{ id, author, text }`, and the number of all quotes in the `X-Total-Count` header |
 | `GET /api/quotes/{id}` | One quote. A missing quote is 404 with an empty body |
 | `POST /api/quotes` | Add a quote. Needs the token |
 | `POST /api/auth/login` | Returns the access token and refresh token |
+| `POST /api/auth/refresh` | When the access token has expired (401): returns a new pair |
 | `POST /api/auth/logout` | Revokes the refresh token |
 
 **Proxy, not CORS.** The API has no CORS setup. `proxy.conf.json` forwards `/api` to the API, so the browser only talks to `localhost:4200`.
@@ -75,7 +76,7 @@ This works only with `ng serve`. A deployed app will need CORS or a linked backe
 ### Day 13, task 1: signals, zoneless, standalone
 - Created the app: standalone components (no NgModules), zoneless.
 - Made the quotes list with loading, error and empty states, and Previous / Next.
-- Shows the count and the longest quote with `computed()`.
+- Shows values made from the state with `computed()`.
 - Used `effect()` only once, to set the browser tab title.
 
 ### Day 13, task 2: list and detail
@@ -158,6 +159,7 @@ The order in `api-interceptors.ts` matters. The answer comes back bottom to top,
 | `pages/` | Home, quote, login, add quote, add quote (Signal Forms) |
 | `quotes-list/`, `quote-detail/` | The list, its store, and one quote |
 | `create-quote/` | The reactive form and its rules |
+| `form-switch/` | The Reactive / Signal form buttons |
 | `sign-in/` | The login form |
 | `quotes.service.ts`, `auth.service.ts` | Calls to the API |
 | `http/` | Interceptors and the `AppError` type |
@@ -165,8 +167,8 @@ The order in `api-interceptors.ts` matters. The answer comes back bottom to top,
 
 ## Tests
 
-76 tests with Vitest, plus 9 contract tests that call the real API. They cover the list, the detail, both forms, login and logout, and the page routes.
-They also run `axe` for accessibility. The 76 tests use a fake HTTP backend. Only the contract tests call the real API. 8 of them passed against SQL Server on 23 December. All 9 passed on SQLite on 24 December.
+83 tests with Vitest, plus 9 contract tests that call the real API. They cover the list, the detail, both forms, login and logout, and the page routes.
+They also run `axe` for accessibility. The 83 tests use a fake HTTP backend. Only the contract tests call the real API. 8 of them passed against SQL Server on 23 December. All 9 passed on SQLite on 24 December.
 
 ## Not done yet
 

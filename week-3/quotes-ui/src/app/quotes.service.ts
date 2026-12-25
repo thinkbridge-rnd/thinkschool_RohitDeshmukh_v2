@@ -1,18 +1,23 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 
-import { NewQuote, Quote } from './quote.model';
+import { NewQuote, Quote, QuotePage } from './quote.model';
 
 @Injectable({ providedIn: 'root' })
 export class QuotesService {
   // inject() instead of constructor injection: works in field initialisers and keeps the class free of boilerplate.
   private readonly http = inject(HttpClient);
 
-  /** GET /api/quotes?page=N&size=N -> Quote[]. Cancelling the subscription cancels the HTTP request. */
-  getQuotes(page: number, size: number): Observable<Quote[]> {
+  /** GET /api/quotes?page=N&size=N -> Quote[], and the number of all quotes in the X-Total-Count header. */
+  getQuotes(page: number, size: number): Observable<QuotePage> {
     const params = new HttpParams().set('page', page).set('size', size);
-    return this.http.get<Quote[]>('/api/quotes', { params });
+    return this.http.get<Quote[]>('/api/quotes', { params, observe: 'response' }).pipe(
+      map((response) => {
+        const total = response.headers.get('X-Total-Count');
+        return { quotes: response.body ?? [], total: total === null ? null : Number(total) };
+      }),
+    );
   }
 
   /** GET /api/quotes/{id} -> Quote. The API answers 404 with an empty body when the id does not exist. */

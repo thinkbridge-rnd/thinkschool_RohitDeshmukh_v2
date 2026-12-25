@@ -40,7 +40,7 @@ describe('QuotesStore', () => {
 
     expect(store.status()).toBe('loaded');
     expect(store.count()).toBe(2);
-    expect(store.longest()?.id).toBe(2);
+    expect(store.totalPages()).toBeNull(); // no X-Total-Count header
     expect(store.hasNext()).toBe(false);
   });
 
@@ -50,7 +50,6 @@ describe('QuotesStore', () => {
 
     expect(store.status()).toBe('loaded');
     expect(store.count()).toBe(0);
-    expect(store.longest()).toBeNull();
   });
 
   it('error keeps the friendly message, and load() tries again', async () => {
@@ -91,6 +90,14 @@ describe('QuotesStore', () => {
     store.next();
     expect(store.count()).toBe(0);
     request(2).flush([]);
+  });
+
+  it('counts the pages from the X-Total-Count header', () => {
+    store.load();
+    request(1).flush(fivePlusFrom(1), { headers: { 'X-Total-Count': '5' } });
+
+    expect(store.totalPages()).toBe(1);
+    expect(store.hasNext()).toBe(false); // a full page, but it is the only one
   });
 
   it('a new page size goes back to page 1', () => {

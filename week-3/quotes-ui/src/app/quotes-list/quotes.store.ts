@@ -11,6 +11,7 @@ interface ListState {
   readonly size: number;
   readonly status: 'loading' | 'error' | 'loaded';
   readonly quotes: readonly Quote[];
+  readonly total: number | null;
   readonly error: string;
 }
 
@@ -22,7 +23,7 @@ interface ListState {
 @Injectable({ providedIn: 'root' })
 export class QuotesStore {
   private readonly api = inject(QuotesService);
-  private readonly state = signal<ListState>({ page: 1, size: 5, status: 'loading', quotes: [], error: '' });
+  private readonly state = signal<ListState>({ page: 1, size: 5, status: 'loading', quotes: [], total: null, error: '' });
   private readonly requests = new Subject<{ page: number; size: number }>();
 
   readonly page = computed(() => this.state().page);
@@ -32,11 +33,15 @@ export class QuotesStore {
   readonly error = computed(() => this.state().error);
 
   readonly count = computed(() => this.quotes().length);
-  readonly longest = computed<Quote | null>(() =>
-    this.quotes().reduce<Quote | null>((best, q) => (best === null || q.text.length > best.text.length ? q : best), null),
-  );
-  // GET /api/quotes returns a bare array with no total, so a full page means "there may be a next one".
-  readonly hasNext = computed(() => this.count() === this.size());
+  readonly totalPages = computed(() => {
+    const total = this.state().total;
+    return total === null ? null : Math.max(1, Math.ceil(total / this.size()));
+  });
+  // Without a total, a full page means "there may be a next one".
+  readonly hasNext = computed(() => {
+    const last = this.totalPages();
+    return last === null ? this.count() === this.size() : this.page() < last;
+  });
 
   constructor() {
     this.requests
@@ -44,7 +49,7 @@ export class QuotesStore {
         // switchMap cancels the older request, so a slow old answer can never overwrite a newer one.
         switchMap(({ page, size }) =>
           this.api.getQuotes(page, size).pipe(
-            map((quotes) => ({ status: 'loaded' as const, quotes, error: '' })),
+            map(({ quotes, total }) => ({ status: 'loaded' as const, quotes, total, error: '' })),
             catchError((error: unknown) =>
               of({
                 status: 'error' as const,
@@ -63,7 +68,7 @@ export class QuotesStore {
   load(page = this.page(), size = this.size()): void {
     const samePage = page === this.page() && size === this.size();
     // The same page keeps its quotes on screen while the fresh copy loads. Another page must not show the old ones.
-    this.state.update((state) => ({ page, size, status: 'loading', error: '', quotes: samePage ? state.quotes : [] }));
+    this.state.update((state) => ({ ...state, page, size, status: 'loading', error: '', quotes: samePage ? state.quotes : [] }));
     this.requests.next({ page, size });
   }
 
@@ -73,6 +78,12 @@ export class QuotesStore {
 
   previous(): void {
     this.load(Math.max(1, this.page() - 1));
+  }
+
+  /** Jump to a page. A number that is too small or too big goes to the first or last page. */
+  goTo(page: number): void {
+    if (!Number.isInteger(page)) return; // an empty box
+    this.load(Math.min(Math.max(1, page), this.totalPages() ?? page));
   }
 
   setSize(size: number): void {

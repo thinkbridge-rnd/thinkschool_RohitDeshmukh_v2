@@ -9,6 +9,9 @@ public sealed class QuoteRepository(
     QuotesDbContext db,
     ILogger<QuoteRepository> logger) : IQuoteRepository
 {
+    // The query filter in QuotesDbContext already leaves out deleted quotes.
+    public Task<int> CountAsync(CancellationToken ct) => db.Quotes.CountAsync(ct);
+
     public async Task<IReadOnlyList<Quote>> GetPagedAsync(
         int page,
         int size,

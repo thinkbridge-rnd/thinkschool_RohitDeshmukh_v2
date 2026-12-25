@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
@@ -22,6 +23,7 @@ function toErrorMessage(error: unknown): string {
 
 @Component({
   selector: 'app-quote-detail',
+  imports: [DatePipe],
   templateUrl: './quote-detail.html',
   styleUrl: './quote-detail.css',
 })

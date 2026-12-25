@@ -25,6 +25,11 @@ export class QuotesList {
     effect(() => title.setTitle(`Quotes, page ${this.store.page()} (${this.store.count()} shown)`));
   }
 
+  protected jump(box: HTMLInputElement): void {
+    this.store.goTo(box.valueAsNumber);
+    box.value = String(this.store.page()); // show the page we really went to
+  }
+
   protected setSize(value: string): void {
     this.store.setSize(Number(value));
   }
