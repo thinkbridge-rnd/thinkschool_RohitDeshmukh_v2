@@ -76,6 +76,8 @@ public sealed class QuotesApiFactory : WebApplicationFactory<Program>
         // A developer's user-secrets may hold KeyVault:Uri. Tests must never read the real vault
         // (it would switch on App Insights with the real connection string), so blank it here.
         builder.UseSetting("KeyVault:Uri", "");
+        // Closing the app waits for the pretend emails. Tests do not need them, so wait 1 second, not 30.
+        builder.UseSetting("shutdownTimeoutSeconds", "1");
         foreach (var (key, value) in Settings) builder.UseSetting(key, value);
         builder.ConfigureServices(services =>
         {

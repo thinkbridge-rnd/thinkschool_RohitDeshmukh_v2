@@ -2,6 +2,7 @@ using System.Security.Claims;
 using QuotesApi.Application;
 using QuotesApi.Authorization;
 using QuotesApi.Domain;
+using QuotesApi.Infrastructure.BackgroundJobs;
 using QuotesApi.Infrastructure.Options;
 using QuotesApi.Infrastructure.Auth;
 using QuotesApi.Infrastructure.Http;
@@ -50,6 +51,7 @@ public static class QuoteEndpoints
             QuoteInputRequest request,
             QuoteInputValidator validator,
             QuoteCreationService creation,
+            QuoteQueue queue,
             ClaimsPrincipal user,
             ILogger<QuoteEndpointsLogCategory> logger,
             CancellationToken ct) =>
@@ -73,6 +75,10 @@ public static class QuoteEndpoints
 
             var created = result.Value;
             logger.LogInformation("POST /api/quotes created quote {QuoteId}", created.Id);
+
+            // The email is slow, so the worker sends it after we reply. CancellationToken.None: the quote is
+            // already saved, so its job must be queued even if the user closes the page now.
+            await queue.AddAsync(created.Id, CancellationToken.None);
 
             return Results.Created($"/api/quotes/{created.Id}", created);
         }).RequireAuthorization(Policies.CanEditQuotes);

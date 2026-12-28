@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using QuotesApi.Application;
 using QuotesApi.Data;
+using QuotesApi.Infrastructure.BackgroundJobs;
 using QuotesApi.Infrastructure.Options;
 using QuotesApi.Infrastructure.Auth;
 using QuotesApi.Infrastructure.Http;
@@ -58,6 +59,10 @@ public static class ServiceCollectionExtensions
 
         // Singleton: stateless and thread-safe, one instance for the app's lifetime.
         services.AddSingleton<IClock, SystemClock>();
+
+        // Singleton: the API and the background worker must share the same queue.
+        services.AddSingleton<QuoteQueue>();
+        services.AddHostedService<QuoteWorker>();
 
         services.AddExceptionHandler<DomainExceptionHandler>();
         services.AddProblemDetails();

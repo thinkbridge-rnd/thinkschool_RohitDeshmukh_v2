@@ -41,6 +41,23 @@ public class QuoteEndpointTests
     }
 
     [Fact]
+    public async Task PostQuote_RepliesBeforeTheEmailIsSent_AndTheWorkerSendsItAfter()
+    {
+        // Arrange
+        using var factory = new QuotesApiFactory();
+        using var client = await factory.NewAuthenticatedClientAsync();
+
+        // Act
+        var response = await client.PostAsJsonAsync("/api/quotes", new QuoteInputRequest("Ada", "Hello"));
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        var id = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt32();
+        factory.Logs.All.Should().NotContain(e => e.RenderMessage(null).StartsWith("Email sent"));
+        await factory.Logs.WaitForAsync(e => e.RenderMessage(null) == $"Email sent for quote {id}");
+    }
+
+    [Fact]
     public async Task PostQuote_NoToken_Returns401()
     {
         // Arrange
