@@ -18,6 +18,8 @@ public sealed class InMemoryQuoteRepository : IQuoteRepository
     public Task<IReadOnlyList<Quote>> GetPagedAsync(int page, int size, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<Quote>>(_quotes.Values.Skip((page - 1) * size).Take(size).ToList());
 
+    public Task<int> CountAsync(CancellationToken ct) => Task.FromResult(_quotes.Count);
+
     public Task<Quote?> GetByIdAsync(int id, CancellationToken ct) =>
         Task.FromResult(_quotes.GetValueOrDefault(id));
 

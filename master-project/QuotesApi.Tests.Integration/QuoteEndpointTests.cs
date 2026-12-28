@@ -150,6 +150,9 @@ public class QuoteEndpointTests
         // Assert
         first.GetArrayLength().Should().Be(2);
         second.GetArrayLength().Should().Be(1);
+
+        using var response = await client.GetAsync("/api/quotes?page=1&size=2");
+        response.Headers.GetValues("X-Total-Count").Should().Equal("3");
     }
 
     [Fact]

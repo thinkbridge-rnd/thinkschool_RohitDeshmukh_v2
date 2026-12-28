@@ -51,6 +51,7 @@ describe('App: pages, login and logout', () => {
   };
 
   beforeEach(async () => {
+    sessionStorage.clear();
     TestBed.configureTestingModule({
       imports: [App],
       providers: [
@@ -77,7 +78,7 @@ describe('App: pages, login and logout', () => {
 
   it('"View" opens the quote on its own page, and Back returns to the list', async () => {
     await answerList();
-    await click('View #7');
+    await click('View');
     expect(router.url).toBe('/quotes/7');
     http.expectOne('/api/quotes/7').flush(seneca);
     await settle();
@@ -140,7 +141,7 @@ describe('App: pages, login and logout', () => {
     await settle();
 
     expect(router.url).toBe('/quotes/7');
-    expect(notice()).toBe('Quote #7 by Seneca added.');
+    expect(notice()).toBe('Quote 7 by Seneca added.');
     http.expectOne('/api/quotes/7').flush(seneca);
   });
 
@@ -181,6 +182,7 @@ describe('App: pages, login and logout', () => {
     el.querySelector<HTMLButtonElement>('app-create-quote button[type=submit]')!.click();
     await settle();
     http.expectOne((r) => r.method === 'POST' && r.url === '/api/quotes').flush(null, { status: 401, statusText: 'x' });
+    http.expectOne('/api/auth/refresh').flush(null, { status: 401, statusText: 'x' });
     await settle();
 
     expect(router.url).toBe('/login?returnUrl=%2Fquotes%2Fnew');

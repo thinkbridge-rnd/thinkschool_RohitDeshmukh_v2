@@ -5,6 +5,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { apiInterceptors } from '../http/api-interceptors';
 import { failEveryAttempt } from '../http/testing';
+import { QuotesStore } from '../quotes-list/quotes.store';
 import { RETRY_DELAY_MS } from '../http/retry.interceptor';
 import { Quote } from '../quote.model';
 import { QuoteDetail } from './quote-detail';
@@ -21,6 +22,12 @@ describe('QuoteDetail', () => {
   const choose = async (id: number) => {
     fixture.componentRef.setInput('id', id);
     await fixture.whenStable();
+  };
+
+  /** The list was open before: the store holds its page. */
+  const listHolds = (quotes: Quote[]) => {
+    TestBed.inject(QuotesStore).load();
+    http.expectOne((r) => r.url === '/api/quotes').flush(quotes);
   };
 
   beforeEach(async () => {
@@ -94,5 +101,36 @@ describe('QuoteDetail', () => {
     await fixture.whenStable();
 
     expect(text()).toContain('Newest choice.');
+  });
+
+  it('shows the copy the list already has while loading, then the fresh one', async () => {
+    listHolds([quote(2, 'Old copy.', 'Cicero')]);
+    await choose(2);
+    expect(text()).toContain('Old copy.'); // on screen at once: the View Transition has something to move to
+
+    http.expectOne('/api/quotes/2').flush(quote(2, 'Fresh copy.'));
+    await fixture.whenStable();
+    expect(text()).toContain('Fresh copy.');
+  });
+
+  it('drops the remembered copy when the API says the quote is gone', async () => {
+    listHolds([quote(2, 'Old copy.', 'Cicero')]);
+    await choose(2);
+    http.expectOne('/api/quotes/2').flush(null, { status: 404, statusText: 'Not Found' });
+    await fixture.whenStable();
+
+    expect(text()).not.toContain('Old copy.');
+    expect(text()).toContain('does not exist');
+  });
+
+  it('shows the date the quote was created', async () => {
+    fixture.componentRef.setInput('id', 3);
+    await fixture.whenStable();
+    http.expectOne('/api/quotes/3').flush({ ...quote(3, 'dated'), createdAt: '2026-12-25T10:00:00' });
+    await fixture.whenStable();
+
+    expect(text()).toContain('Created on 25 Dec 2026');
+    expect(text()).toContain('Quote 3');
+    expect(text()).not.toContain('#');
   });
 });

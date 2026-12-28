@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
@@ -5,6 +6,7 @@ import { catchError, map, of, startWith, switchMap } from 'rxjs';
 import { AppError } from '../http/app-error';
 import { Quote } from '../quote.model';
 import { QuotesService } from '../quotes.service';
+import { QuotesStore } from '../quotes-list/quotes.store';
 
 /** Everything the detail view can be showing. One union = it can never be "loading" and "loaded" at once. */
 type DetailState =
@@ -21,11 +23,13 @@ function toErrorMessage(error: unknown): string {
 
 @Component({
   selector: 'app-quote-detail',
+  imports: [DatePipe],
   templateUrl: './quote-detail.html',
   styleUrl: './quote-detail.css',
 })
 export class QuoteDetail {
   private readonly quotesService = inject(QuotesService);
+  private readonly list = inject(QuotesStore);
 
   /** Which quote to show. */
   readonly id = input.required<number>();
@@ -50,9 +54,11 @@ export class QuoteDetail {
     { initialValue: LOADING },
   );
 
+  /** While loading, the copy the list already has (if any). The answer from the API then replaces it. */
   protected readonly quote = computed(() => {
     const state = this.state();
-    return state.status === 'loaded' ? state.quote : null;
+    if (state.status === 'loaded') return state.quote;
+    return state.status === 'loading' ? this.list.find(this.id()) : null;
   });
   protected readonly errorMessage = computed(() => {
     const state = this.state();

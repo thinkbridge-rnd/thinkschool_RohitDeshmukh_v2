@@ -33,6 +33,15 @@ describe('GET /api/quotes', () => {
     for (const quote of quotes) expect(quote).toMatchObject(aQuote);
   });
 
+  it('GET /api/quotes/{id} returns the same quote the list showed (the detail route)', async () => {
+    const [first] = (await (await fetch(`${API}/api/quotes?page=1&size=1`)).json()) as { id: number }[];
+
+    const response = await fetch(`${API}/api/quotes/${first.id}`);
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ ...aQuote, id: first.id });
+  });
+
   it('returns an empty array past the last page', async () => {
     const response = await fetch(`${API}/api/quotes?page=100000&size=5`);
 

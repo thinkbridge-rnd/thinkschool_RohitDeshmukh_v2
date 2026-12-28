@@ -25,6 +25,7 @@ public static class QuoteEndpoints
             IQuoteRepository repository,
             IOptionsSnapshot<PagingOptions> paging,
             ILogger<QuoteEndpointsLogCategory> logger,
+            HttpResponse response,
             CancellationToken ct,
             int page = 1,
             int? size = null) =>
@@ -38,6 +39,9 @@ public static class QuoteEndpoints
                 quotes.Count,
                 page,
                 pageSize);
+
+            // A header, so the body stays the same array. The UI needs it to show "Page 1 of N".
+            response.Headers["X-Total-Count"] = (await repository.CountAsync(ct)).ToString();
 
             return Results.Ok(quotes);
         });
