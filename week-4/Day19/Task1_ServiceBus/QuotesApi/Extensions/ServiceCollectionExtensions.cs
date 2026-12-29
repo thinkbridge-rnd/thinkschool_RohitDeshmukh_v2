@@ -1,0 +1,72 @@
+using Microsoft.EntityFrameworkCore;
+using QuotesApi.Application;
+using QuotesApi.Data;
+using QuotesApi.Infrastructure.BackgroundJobs;
+using QuotesApi.Infrastructure.Options;
+using QuotesApi.Infrastructure.Auth;
+using QuotesApi.Infrastructure.Http;
+using QuotesApi.Infrastructure.Observability;
+using QuotesApi.Infrastructure.Time;
+using QuotesApi.Repositories;
+
+namespace QuotesApi.Extensions;
+
+public static class ServiceCollectionExtensions
+{
+    public static IServiceCollection AddInfrastructure(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        // Database:Provider picks the engine. appsettings.json sets SqlServer (local Docker SQL Server and Azure SQL in the
+        // deployed app); SQLite is only the fallback when nothing is configured. CI runs the integration tests on SQL Server.
+        var provider = configuration["Database:Provider"] ?? DatabaseProviders.Sqlite;
+        var connectionString = provider == DatabaseProviders.SqlServer
+            ? DatabaseProviders.SqlServerConnectionString(configuration)
+            : configuration.GetConnectionString("DefaultConnection") ?? "Data Source=quotes.db";
+
+        // Everything asks DI for QuotesDbContext; the provider decides which subclass (and so which migrations) it gets.
+        switch (provider)
+        {
+            case DatabaseProviders.Sqlite:
+                services.AddDbContext<QuotesDbContext, SqliteQuotesDbContext>(o => o.UseSqlite(connectionString));
+                break;
+            case DatabaseProviders.SqlServer:
+                services.AddDbContext<QuotesDbContext, SqlServerQuotesDbContext>(o => o.UseSqlServer(connectionString));
+                break;
+            default:
+                throw new InvalidOperationException(
+                    $"Unknown Database:Provider '{provider}'. Use '{DatabaseProviders.Sqlite}' or '{DatabaseProviders.SqlServer}'.");
+        }
+
+        // Paging limits for GET /api/quotes. Validated at startup (ValidateOnStart) and again whenever a new
+        // value is read, which with IOptionsSnapshot means on the first request after appsettings.json changes.
+        services.AddOptions<PagingOptions>()
+            .Bind(configuration.GetSection(PagingOptions.SectionName))
+            .ValidateDataAnnotations()
+            .Validate(o => o.DefaultPageSize <= o.MaxPageSize,
+                "Paging:DefaultPageSize must not be larger than Paging:MaxPageSize.")
+            .ValidateOnStart();
+
+        // Scoped: one instance per HTTP request, sharing that request's DbContext.
+        services.AddScoped<IQuoteRepository, QuoteRepository>();
+        services.AddScoped<ICollectionRepository, CollectionRepository>();
+        services.AddScoped<QuoteDeletionService>();
+        services.AddScoped<QuoteCreationService>();
+        services.AddScoped<CollectionService>();
+
+        // Transient: stateless and cheap, a new instance every time it is resolved.
+        services.AddTransient<QuoteInputValidator>();
+
+        // Singleton: stateless and thread-safe, one instance for the app's lifetime.
+        services.AddSingleton<IClock, SystemClock>();
+
+        // Singleton: the API and the background worker must share the same queue.
+        services.AddSingleton<QuoteQueue>();
+        services.AddHostedService<QuoteWorker>();
+
+        services.AddExceptionHandler<DomainExceptionHandler>();
+        services.AddProblemDetails();
+
+        return services;
+    }
+}
