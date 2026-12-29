@@ -23,8 +23,7 @@ public static class AuthTestSupport
         builder.UseSetting("Jwt:SigningKey", signingKey ?? SigningKey);
         // Never read a real Key Vault from tests, even if the developer's user-secrets set KeyVault:Uri.
         builder.UseSetting("KeyVault:Uri", "");
-        // Closing the app waits for the pretend emails. Tests do not need them, so wait 1 second, not 30.
-        builder.UseSetting("shutdownTimeoutSeconds", "1");
+        builder.ConfigureServices(services => services.UseFakeServiceBus());
         if (accessTokenMinutes is { } m) builder.UseSetting("Jwt:AccessTokenLifetime", TimeSpan.FromMinutes(m).ToString());
         return builder;
     }

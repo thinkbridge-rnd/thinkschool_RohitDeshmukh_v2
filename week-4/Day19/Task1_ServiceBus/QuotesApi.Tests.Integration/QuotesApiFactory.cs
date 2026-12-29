@@ -3,12 +3,14 @@ using OpenTelemetry.Trace;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Azure.Messaging.ServiceBus;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using NSubstitute;
 using QuotesApi.Application;
 using QuotesApi.Data;
 using QuotesApi.Domain.Quotes;
@@ -48,6 +50,9 @@ public sealed class QuotesApiFactory : WebApplicationFactory<Program>
 
     public FakeClock Clock { get; }
 
+    /// <summary>A fake Service Bus sender: remembers what the app sent, so no test needs a Service Bus.</summary>
+    public ServiceBusSender Sender { get; } = Substitute.For<ServiceBusSender>();
+
     /// <summary>Every log event the app writes while this factory's host runs.</summary>
     public CapturedLogs Logs { get; } = new();
 
@@ -76,8 +81,6 @@ public sealed class QuotesApiFactory : WebApplicationFactory<Program>
         // A developer's user-secrets may hold KeyVault:Uri. Tests must never read the real vault
         // (it would switch on App Insights with the real connection string), so blank it here.
         builder.UseSetting("KeyVault:Uri", "");
-        // Closing the app waits for the pretend emails. Tests do not need them, so wait 1 second, not 30.
-        builder.UseSetting("shutdownTimeoutSeconds", "1");
         foreach (var (key, value) in Settings) builder.UseSetting(key, value);
         builder.ConfigureServices(services =>
         {
@@ -86,6 +89,7 @@ public sealed class QuotesApiFactory : WebApplicationFactory<Program>
 
             services.RemoveAll<IClock>();
             services.AddSingleton<IClock>(Clock);
+            services.UseFakeServiceBus(Sender);
 
             // Serilog's ReadFrom.Services picks this up, so tests can assert on real log events.
             services.AddSingleton<Serilog.Core.ILogEventSink>(Logs);

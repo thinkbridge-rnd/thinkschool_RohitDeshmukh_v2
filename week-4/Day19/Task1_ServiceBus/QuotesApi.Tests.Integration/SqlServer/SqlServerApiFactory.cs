@@ -47,12 +47,11 @@ public sealed class SqlServerApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Database:Password", new SqlConnectionStringBuilder(_serverConnectionString).Password);
         builder.UseSetting("Jwt:SigningKey", _jwtKey);
         builder.UseSetting("KeyVault:Uri", ""); // never the real vault from tests
-        // Closing the app waits for the pretend emails. Tests do not need them, so wait 1 second, not 30.
-        builder.UseSetting("shutdownTimeoutSeconds", "1");
         builder.ConfigureServices(services =>
         {
             services.RemoveAll<IClock>();
             services.AddSingleton<IClock>(Clock);
+            services.UseFakeServiceBus();
         });
     }
 

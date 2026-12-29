@@ -160,6 +160,24 @@ namespace QuotesApi.Migrations.SqlServer
                     b.ToTable("Users", (string)null);
                 });
 
+            modelBuilder.Entity("QuotesApi.Infrastructure.Messaging.ProcessedMessage", b =>
+                {
+                    b.Property<string>("Subscription")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("MessageId")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTime>("ProcessedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Subscription", "MessageId");
+
+                    b.ToTable("ProcessedMessages", (string)null);
+                });
+
             modelBuilder.Entity("QuotesApi.Domain.Collections.Collection", b =>
                 {
                     b.OwnsMany("QuotesApi.Domain.Collections.CollectionItem", "Items", b1 =>

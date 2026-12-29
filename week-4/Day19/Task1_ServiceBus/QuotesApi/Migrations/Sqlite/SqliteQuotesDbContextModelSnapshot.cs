@@ -149,6 +149,24 @@ namespace QuotesApi.Migrations.Sqlite
                     b.ToTable("Users", (string)null);
                 });
 
+            modelBuilder.Entity("QuotesApi.Infrastructure.Messaging.ProcessedMessage", b =>
+                {
+                    b.Property<string>("Subscription")
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("MessageId")
+                        .HasMaxLength(128)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ProcessedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Subscription", "MessageId");
+
+                    b.ToTable("ProcessedMessages", (string)null);
+                });
+
             modelBuilder.Entity("QuotesApi.Domain.Collections.Collection", b =>
                 {
                     b.OwnsMany("QuotesApi.Domain.Collections.CollectionItem", "Items", b1 =>

@@ -1,10 +1,13 @@
+using Azure.Identity;
+using Azure.Messaging.ServiceBus;
 using Microsoft.EntityFrameworkCore;
 using QuotesApi.Application;
 using QuotesApi.Data;
-using QuotesApi.Infrastructure.BackgroundJobs;
+// using QuotesApi.Infrastructure.BackgroundJobs;
 using QuotesApi.Infrastructure.Options;
 using QuotesApi.Infrastructure.Auth;
 using QuotesApi.Infrastructure.Http;
+using QuotesApi.Infrastructure.Messaging;
 using QuotesApi.Infrastructure.Observability;
 using QuotesApi.Infrastructure.Time;
 using QuotesApi.Repositories;
@@ -61,8 +64,24 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IClock, SystemClock>();
 
         // Singleton: the API and the background worker must share the same queue.
-        services.AddSingleton<QuoteQueue>();
-        services.AddHostedService<QuoteWorker>();
+        // services.AddSingleton<QuoteQueue>();
+        // services.AddHostedService<QuoteWorker>();
+
+        // Service Bus. One client (one connection) for the whole app, as Microsoft recommends.
+        // Azure: set ServiceBus:Namespace, and the app logs in with its own identity (no key).
+        // Development: the connection string points to the free emulator on this machine.
+        var azureNamespace = configuration["ServiceBus:Namespace"];
+        var emulator = configuration["ServiceBus:ConnectionString"];
+        if (string.IsNullOrEmpty(azureNamespace) && string.IsNullOrEmpty(emulator))
+            throw new InvalidOperationException("Set ServiceBus:Namespace or ServiceBus:ConnectionString.");
+
+        services.AddSingleton(_ => string.IsNullOrEmpty(azureNamespace)
+            ? new ServiceBusClient(emulator)
+            : new ServiceBusClient(azureNamespace, new DefaultAzureCredential()));
+        services.AddSingleton(sp => sp.GetRequiredService<ServiceBusClient>().CreateSender(QuotePublisher.Topic));
+        services.AddSingleton<QuotePublisher>();
+        services.AddHostedService<EmailWorker>();
+        services.AddHostedService<AuditWorker>();
 
         services.AddExceptionHandler<DomainExceptionHandler>();
         services.AddProblemDetails();

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using QuotesApi.Domain.Collections;
 using QuotesApi.Domain.Quotes;
 using QuotesApi.Domain.Users;
+using QuotesApi.Infrastructure.Messaging;
 
 namespace QuotesApi.Data;
 
@@ -16,6 +17,7 @@ public abstract class QuotesDbContext(DbContextOptions options) : DbContext(opti
     public DbSet<Collection> Collections => Set<Collection>();
     public DbSet<User> Users => Set<User>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<ProcessedMessage> ProcessedMessages => Set<ProcessedMessage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -72,6 +74,16 @@ public abstract class QuotesDbContext(DbContextOptions options) : DbContext(opti
             entity.Property(t => t.ReplacedByToken).HasMaxLength(64);
             entity.HasIndex(t => t.FamilyId);
             entity.HasOne<User>().WithMany().HasForeignKey(t => t.UserId);
+        });
+
+        modelBuilder.Entity<ProcessedMessage>(entity =>
+        {
+            // A message that has been processed by a consumer.
+            entity.ToTable("ProcessedMessages");
+            // Both columns: email and audit each get their own copy of the same message.
+            entity.HasKey(p => new { p.Subscription, p.MessageId });
+            entity.Property(p => p.Subscription).HasMaxLength(50);
+            entity.Property(p => p.MessageId).HasMaxLength(128);
         });
 
         modelBuilder.Entity<Collection>(entity =>
