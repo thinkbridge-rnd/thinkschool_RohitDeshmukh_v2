@@ -80,6 +80,7 @@ public static class ServiceCollectionExtensions
             : new ServiceBusClient(azureNamespace, new DefaultAzureCredential()));
         services.AddSingleton(sp => sp.GetRequiredService<ServiceBusClient>().CreateSender(QuotePublisher.Topic));
         services.AddSingleton<QuotePublisher>();
+        services.AddHostedService<OutboxRelay>();
         services.AddHostedService<EmailWorker>();
         services.AddHostedService<AuditWorker>();
 

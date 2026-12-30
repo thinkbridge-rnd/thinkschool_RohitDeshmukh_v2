@@ -2,11 +2,9 @@ using System.Security.Claims;
 using QuotesApi.Application;
 using QuotesApi.Authorization;
 using QuotesApi.Domain;
-// using QuotesApi.Infrastructure.BackgroundJobs;
 using QuotesApi.Infrastructure.Options;
 using QuotesApi.Infrastructure.Auth;
 using QuotesApi.Infrastructure.Http;
-using QuotesApi.Infrastructure.Messaging;
 using QuotesApi.Infrastructure.Observability;
 using QuotesApi.Infrastructure.Time;
 using Microsoft.Extensions.Options;
@@ -52,8 +50,6 @@ public static class QuoteEndpoints
             QuoteInputRequest request,
             QuoteInputValidator validator,
             QuoteCreationService creation,
-            // QuoteQueue queue,
-            QuotePublisher publisher,
             ClaimsPrincipal user,
             ILogger<QuoteEndpointsLogCategory> logger,
             CancellationToken ct) =>
@@ -78,14 +74,7 @@ public static class QuoteEndpoints
             var created = result.Value;
             logger.LogInformation("POST /api/quotes created quote {QuoteId}", created.Id);
 
-            // The email is slow, so the worker sends it after we reply. CancellationToken.None: the quote is
-            // already saved, so its job must be queued even if the user closes the page now.
-            // await queue.AddAsync(created.Id, CancellationToken.None);
-
-            // Tell the topic; the slow work happens later in the consumers. We do not pass ct: the quote is
-            // already saved, so the news must go out even if the user closes the page now.
-            await publisher.PublishAsync(new QuoteCreated(created.Id));
-
+            // Nothing is published here. The outbox row was saved with the quote, and OutboxRelay sends it.
             return Results.Created($"/api/quotes/{created.Id}", created);
         }).RequireAuthorization(Policies.CanEditQuotes);
 

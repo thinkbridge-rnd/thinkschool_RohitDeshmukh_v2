@@ -18,6 +18,7 @@ public abstract class QuotesDbContext(DbContextOptions options) : DbContext(opti
     public DbSet<User> Users => Set<User>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<ProcessedMessage> ProcessedMessages => Set<ProcessedMessage>();
+    public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -84,6 +85,15 @@ public abstract class QuotesDbContext(DbContextOptions options) : DbContext(opti
             entity.HasKey(p => new { p.Subscription, p.MessageId });
             entity.Property(p => p.Subscription).HasMaxLength(50);
             entity.Property(p => p.MessageId).HasMaxLength(128);
+        });
+
+        modelBuilder.Entity<OutboxMessage>(entity =>
+        {
+            entity.ToTable("OutboxMessages");
+            entity.HasKey(o => o.Id);
+            entity.HasOne(o => o.Quote).WithMany().HasForeignKey(o => o.QuoteId);
+            // The relay asks "which rows are not sent yet?" every few seconds.
+            entity.HasIndex(o => o.SentAt);
         });
 
         modelBuilder.Entity<Collection>(entity =>

@@ -180,6 +180,24 @@ public class SqlServerTests(SqlServerFixture server)
     }
 
     [Fact]
+    public async Task PostQuote_OutboxRowCannotBeSaved_QuoteIsNotSavedEither()
+    {
+        // Arrange: without its table, the outbox insert must fail
+        using var factory = new SqlServerApiFactory(server);
+        using var client = await factory.NewAuthenticatedClientAsync();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<QuotesDbContext>();
+        await db.Database.ExecuteSqlRawAsync("DROP TABLE OutboxMessages");
+
+        // Act
+        var response = await client.PostAsJsonAsync("/api/quotes", new QuoteInputRequest("Ada", "Hello"));
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
+        (await db.Quotes.CountAsync()).Should().Be(0);
+    }
+
+    [Fact]
     public async Task TwoFactories_GetTwoSeparateDatabasesInTheSameContainer()
     {
         // Arrange

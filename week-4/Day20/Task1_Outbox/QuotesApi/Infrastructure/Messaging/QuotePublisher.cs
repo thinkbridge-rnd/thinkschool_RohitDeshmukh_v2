@@ -10,7 +10,8 @@ public sealed class QuotePublisher(ServiceBusSender sender, ILogger<QuotePublish
 {
     public const string Topic = "quote-created";
 
-    public async Task PublishAsync(QuoteCreated created)
+    /// <summary>If Service Bus does not accept the message, this throws and the outbox row stays unsent.</summary>
+    public async Task PublishAsync(QuoteCreated created, CancellationToken ct)
     {
         var message = new ServiceBusMessage(BinaryData.FromObjectAsJson(created))
         {
@@ -18,18 +19,7 @@ public sealed class QuotePublisher(ServiceBusSender sender, ILogger<QuotePublish
             MessageId = $"quote-created-{created.QuoteId}",
         };
 
-        // Service Bus retries on its own, but the user is waiting for our reply, so give up after 3 seconds.
-        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(3));
-        try
-        {
-            // WaitAsync makes the limit strict: a slow login to Azure ignores the token.
-            await sender.SendMessageAsync(message, limit.Token).WaitAsync(limit.Token);
-            logger.LogInformation("Published {MessageId}", message.MessageId);
-        }
-        catch (Exception ex)
-        {
-            // The quote is already saved, so the user must not get an error. But this message is lost.
-            logger.LogError(ex, "Could not publish {MessageId}", message.MessageId);
-        }
+        await sender.SendMessageAsync(message, ct);
+        logger.LogInformation("Published {MessageId}", message.MessageId);
     }
 }

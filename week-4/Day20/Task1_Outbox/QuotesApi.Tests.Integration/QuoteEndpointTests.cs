@@ -1,8 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Azure.Messaging.ServiceBus;
-using NSubstitute;
 using QuotesApi.Endpoints;
 
 namespace QuotesApi.Tests.Integration;
@@ -40,40 +38,6 @@ public class QuoteEndpointTests
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
         response.Headers.Location!.ToString().Should().Be($"/api/quotes/{body.GetProperty("id").GetInt32()}");
         body.GetProperty("createdAt").GetDateTime().Should().Be(factory.StartTime.UtcDateTime);
-    }
-
-    [Fact]
-    public async Task PostQuote_PublishesOneMessage_WithTheQuoteIdInItsMessageId()
-    {
-        // Arrange
-        using var factory = new QuotesApiFactory();
-        using var client = await factory.NewAuthenticatedClientAsync();
-
-        // Act
-        var response = await client.PostAsJsonAsync("/api/quotes", new QuoteInputRequest("Ada", "Hello"));
-
-        // Assert
-        var id = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt32();
-        await factory.Sender.Received(1).SendMessageAsync(
-            Arg.Is<ServiceBusMessage>(m =>
-                m.MessageId == $"quote-created-{id}" && m.Body.ToString() == $"{{\"QuoteId\":{id}}}"),
-            Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
-    public async Task PostQuote_ServiceBusIsDown_StillReturns201()
-    {
-        // Arrange
-        using var factory = new QuotesApiFactory();
-        using var client = await factory.NewAuthenticatedClientAsync();
-        factory.Sender.SendMessageAsync(default!, default).ReturnsForAnyArgs(
-            Task.FromException(new ServiceBusException("down", ServiceBusFailureReason.ServiceCommunicationProblem)));
-
-        // Act
-        var response = await client.PostAsJsonAsync("/api/quotes", new QuoteInputRequest("Ada", "Hello"));
-
-        // Assert: the quote is saved, so the user gets a success
-        response.StatusCode.Should().Be(HttpStatusCode.Created);
     }
 
     [Fact]
