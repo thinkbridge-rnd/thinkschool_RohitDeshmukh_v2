@@ -47,6 +47,7 @@ public sealed class SqlServerApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Database:Password", new SqlConnectionStringBuilder(_serverConnectionString).Password);
         builder.UseSetting("Jwt:SigningKey", _jwtKey);
         builder.UseSetting("KeyVault:Uri", ""); // never the real vault from tests
+        builder.UseSetting("Redis:ConnectionString", ""); // memory only: tests must not share a cache
         builder.ConfigureServices(services =>
         {
             services.RemoveAll<IClock>();

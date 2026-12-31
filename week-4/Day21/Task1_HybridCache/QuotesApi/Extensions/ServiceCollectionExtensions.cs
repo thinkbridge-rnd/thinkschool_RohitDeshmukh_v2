@@ -59,6 +59,11 @@ public static class ServiceCollectionExtensions
         services.AddScoped<CollectionService>();
 
         // The list of quotes is read far more often than it changes, so it is cached.
+        // HybridCache keeps it in memory, and also in Redis when a connection string is set. Redis on this machine:
+        //   docker run -d --name redis -p 127.0.0.1:6379:6379 redis:8-alpine
+        var redis = configuration["Redis:ConnectionString"];
+        if (!string.IsNullOrEmpty(redis))
+            services.AddStackExchangeRedisCache(o => o.Configuration = redis);
         services.AddHybridCache();
         services.AddSingleton<QuoteListCache>();
 

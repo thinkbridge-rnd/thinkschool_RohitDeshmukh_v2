@@ -1,4 +1,6 @@
+using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using QuotesApi.Domain.Quotes;
 using QuotesApi.Infrastructure.Caching;
@@ -45,5 +47,16 @@ public class QuoteListCacheTests
         await _cache.GetAsync(1, 10, default); // the only one that is already there
 
         await _repository.ReceivedWithAnyArgs(3).GetPagedAsync(default, default, default);
+    }
+
+    [Fact]
+    public async Task RedisIsDown_ClearingTheCacheDoesNotFail()
+    {
+        var hybrid = Substitute.For<HybridCache>();
+        hybrid.RemoveByTagAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(_ => ValueTask.FromException(new TimeoutException("Redis is down")));
+        var cache = new QuoteListCache(hybrid, Substitute.For<IServiceScopeFactory>(), NullLogger<QuoteListCache>.Instance);
+
+        await FluentActions.Awaiting(cache.ClearAsync).Should().NotThrowAsync(); // the quote is already saved
     }
 }

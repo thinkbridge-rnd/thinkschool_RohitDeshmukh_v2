@@ -15,16 +15,33 @@ public sealed record QuoteList(IReadOnlyList<QuoteListItem> Quotes, int TotalCou
 public sealed class QuoteListCache(HybridCache cache, IServiceScopeFactory scopes, ILogger<QuoteListCache> logger)
 {
     private const string Tag = "quotes";
-    private static readonly HybridCacheEntryOptions OneMinute = new() { Expiration = TimeSpan.FromMinutes(1) };
+
+    // Clearing does not reach the memory of other copies of the API, so memory keeps a page for only 10 seconds.
+    private static readonly HybridCacheEntryOptions Times = new()
+    {
+        Expiration = TimeSpan.FromMinutes(1),
+        LocalCacheExpiration = TimeSpan.FromSeconds(10),
+    };
 
     // If many requests want the same missing page, HybridCache runs LoadAsync once and they all get its result.
     public ValueTask<QuoteList> GetAsync(int page, int size, CancellationToken ct) =>
-        cache.GetOrCreateAsync($"quotes:page={page}:size={size}", token => LoadAsync(page, size, token), OneMinute,
+        cache.GetOrCreateAsync($"quotes:page={page}:size={size}", token => LoadAsync(page, size, token), Times,
             [Tag], ct);
 
     // One new or deleted quote moves the quotes on many pages and changes the total, so every page is cleared.
     // It takes no token: the change is already saved, so the clearing must finish even if the user has left.
-    public ValueTask ClearAsync() => cache.RemoveByTagAsync(Tag);
+    public async Task ClearAsync()
+    {
+        try
+        {
+            await cache.RemoveByTagAsync(Tag);
+        }
+        catch (Exception ex)
+        {
+            // Redis is down. The quote is saved, so the user must not get an error. Old pages are gone in a minute.
+            logger.LogError(ex, "Could not clear the quotes list in Redis");
+        }
+    }
 
     private async ValueTask<QuoteList> LoadAsync(int page, int size, CancellationToken ct)
     {

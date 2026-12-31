@@ -81,6 +81,7 @@ public sealed class QuotesApiFactory : WebApplicationFactory<Program>
         // A developer's user-secrets may hold KeyVault:Uri. Tests must never read the real vault
         // (it would switch on App Insights with the real connection string), so blank it here.
         builder.UseSetting("KeyVault:Uri", "");
+        builder.UseSetting("Redis:ConnectionString", ""); // memory only: tests must not share a cache
         foreach (var (key, value) in Settings) builder.UseSetting(key, value);
         builder.ConfigureServices(services =>
         {
