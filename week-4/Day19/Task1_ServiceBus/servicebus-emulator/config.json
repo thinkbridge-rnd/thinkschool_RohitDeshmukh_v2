@@ -1,0 +1,19 @@
+{
+  "UserConfig": {
+    "Namespaces": [
+      {
+        "Name": "sbemulatorns",
+        "Topics": [
+          {
+            "Name": "quote-created",
+            "Subscriptions": [
+              { "Name": "email", "Properties": { "LockDuration": "PT1M", "MaxDeliveryCount": 3 } },
+              { "Name": "audit", "Properties": { "LockDuration": "PT1M", "MaxDeliveryCount": 3 } }
+            ]
+          }
+        ]
+      }
+    ],
+    "Logging": { "Type": "Console" }
+  }
+}
