@@ -34,6 +34,17 @@ public static class CollectionEndpoints
             return Results.Created($"/api/collections/{collection.Id}", CollectionResponse.From(collection));
         }).RequireAuthorization(Policies.CanEditQuotes);
 
+        // Only the caller's own collections, so it needs a login.
+        group.MapGet("/", async Task<IResult> (
+            ClaimsPrincipal user,
+            CollectionService service,
+            CancellationToken ct) =>
+        {
+            var owner = user.GetOwnerKey();
+            var mine = owner is null ? [] : await service.GetByOwnerAsync(owner, ct);
+            return Results.Ok(mine.Select(CollectionResponse.From));
+        }).RequireAuthorization();
+
         group.MapGet("/{id:guid}", async Task<IResult> (
             Guid id,
             CollectionService service,

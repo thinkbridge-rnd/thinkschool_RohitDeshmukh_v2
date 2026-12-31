@@ -17,6 +17,15 @@ public sealed class CollectionRepository(
         return await db.Collections.FirstOrDefaultAsync(c => c.Id == id, ct);
     }
 
+    public async Task<IReadOnlyList<Collection>> GetByOwnerAsync(string ownerId, CancellationToken ct)
+    {
+        return await db.Collections
+            .AsNoTracking()
+            .Where(c => c.OwnerId == ownerId)
+            .OrderBy(c => c.Name)
+            .ToListAsync(ct);
+    }
+
     public async Task<IReadOnlyList<Collection>> GetContainingQuoteAsync(
         int quoteId,
         CancellationToken ct)

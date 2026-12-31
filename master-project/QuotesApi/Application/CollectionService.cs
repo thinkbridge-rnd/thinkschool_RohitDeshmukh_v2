@@ -37,6 +37,9 @@ public sealed class CollectionService(
     public Task<Collection?> GetAsync(Guid id, CancellationToken ct) =>
         collections.GetByIdAsync(id, ct);
 
+    public Task<IReadOnlyList<Collection>> GetByOwnerAsync(string ownerId, CancellationToken ct) =>
+        collections.GetByOwnerAsync(ownerId, ct);
+
     public Task<bool> DeleteAsync(Guid id, CancellationToken ct) =>
         collections.DeleteAsync(id, ct);
 

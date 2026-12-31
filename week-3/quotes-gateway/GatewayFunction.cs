@@ -15,14 +15,18 @@ public class GatewayFunction(TokenCredential identity, IConfiguration settings)
 
     [Function("gateway")]
     public async Task<IActionResult> Run(
-        [HttpTrigger(AuthorizationLevel.Anonymous, "get", "post", Route = "{*path}")] HttpRequest request,
+        [HttpTrigger(AuthorizationLevel.Anonymous, "get", "post", "delete", Route = "{*path}")] HttpRequest request,
         string path,
         CancellationToken ct)
     {
         if (path == "whoami" && request.Method == "GET") return await WhoAmIAsync(ct);
 
         // Only what the app uses. Nothing else can be reached with the Function's identity.
-        var allowed = path == "quotes" || path.StartsWith("quotes/") || (request.Method == "POST" && path.StartsWith("auth/"));
+        // Who may delete or change something is checked by the API: it knows the owner, the gateway does not.
+        var allowed = path is "quotes" or "collections"
+            || path.StartsWith("quotes/")
+            || path.StartsWith("collections/")
+            || (request.Method == "POST" && path.StartsWith("auth/"));
         if (!allowed) return new NotFoundResult();
 
         var url = $"{settings["QuotesApi:BaseUrl"]}/api/{path}{request.QueryString}";
