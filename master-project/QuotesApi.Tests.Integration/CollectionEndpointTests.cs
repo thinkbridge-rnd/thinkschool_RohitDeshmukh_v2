@@ -66,6 +66,40 @@ public class CollectionEndpointTests
     }
 
     [Fact]
+    public async Task GetCollections_ReturnsOnlyTheCallersOwn_ByName()
+    {
+        // Arrange
+        using var factory = new QuotesApiFactory();
+        using var owner = await factory.NewAuthenticatedClientAsync("owner@example.com");
+        using var other = await factory.NewAuthenticatedClientAsync("other@example.com");
+        await CreateCollectionAsync(owner, "Work");
+        await CreateCollectionAsync(owner, "Favourites");
+        await CreateCollectionAsync(other, "Not yours");
+
+        // Act
+        var response = await owner.GetAsync("/api/collections");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var names = (await response.Content.ReadFromJsonAsync<JsonElement>()).EnumerateArray().Select(c => c.GetProperty("name").GetString());
+        names.Should().Equal("Favourites", "Work");
+    }
+
+    [Fact]
+    public async Task GetCollections_NoToken_Returns401()
+    {
+        // Arrange
+        using var factory = new QuotesApiFactory();
+        using var client = factory.NewClient();
+
+        // Act
+        var response = await client.GetAsync("/api/collections");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
     public async Task GetCollection_UnknownId_Returns404()
     {
         // Arrange

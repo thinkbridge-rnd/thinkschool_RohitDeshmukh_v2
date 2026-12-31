@@ -8,6 +8,7 @@
   --color-page: #f5f5f5;
   --color-surface: #ffffff;
   --color-border: #e0e0e0;
+  --color-control-border: #8c8c8c; /* 3:1 contrast */
   --color-text: #181818;
   --color-text-muted: #666666;
   --color-error: #b3261e;
@@ -22,8 +23,12 @@
   --space-400: 32px;
   --space-600: 48px;
 
-  --radius-card: 12px;
-  --radius-control: 8px;
+  --page-width: 960px; /* header and quote cards */
+  --reading-width: 640px; /* the other pages */
+
+  /* Sharp corners */
+  --radius-card: 0;
+  --radius-control: 0;
 
   /* Motion: weighted curve that slows down into place */
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -87,7 +92,28 @@ button:hover:not(:disabled),
 button:active:not(:disabled) { transform: scale(0.98); }
 button:disabled { opacity: 0.5; cursor: not-allowed; }
 /* aria-pressed="true" is the "this one is open" state, shown as a filled button */
-button[aria-pressed='true'] { background: var(--color-text); border-color: var(--color-text); color: var(--color-surface); }
+button[aria-pressed='true'],
+/* The main button of a page */
+button[type='submit'],
+.button.primary { background: var(--color-text); border-color: var(--color-text); color: var(--color-surface); }
+
+button[type='submit']:hover:not([aria-disabled='true']),
+.button.primary:hover { background: #3a3a3a; }
+
+/* No box until you point at it */
+button.quiet { background: none; border-color: transparent; color: var(--color-text-muted); }
+button.quiet:hover { border-color: var(--color-border); color: var(--color-text); }
+button.danger { background: var(--color-error); border-color: var(--color-error); color: var(--color-surface); }
+
+/* Our own arrow */
+select {
+  appearance: none;
+  padding-right: var(--space-400);
+  background: var(--color-surface)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23181818' stroke-width='1.5'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E")
+    no-repeat right var(--space-100) center;
+}
+select, input, textarea { border-color: var(--color-control-border); }
 
 button:focus-visible,
 a:focus-visible,
@@ -101,9 +127,10 @@ textarea:focus-visible,
 
 /* ---- Forms ---- */
 form { display: grid; gap: var(--space-200); justify-items: start; }
-.narrow { max-width: 480px; margin: 0 auto; padding: var(--space-300) var(--space-200) var(--space-600); }
+.wide, .narrow { margin: 0 auto; padding: var(--space-300) var(--space-200) var(--space-600); }
+.wide { max-width: var(--page-width); }
+.narrow { max-width: var(--reading-width); }
 .button { display: inline-block; text-decoration: none; }
-.button[aria-current='page'] { border-color: var(--color-text); }
 .card { display: grid; gap: var(--space-200); padding: var(--space-300); background: var(--color-surface);
   border: 1px solid var(--color-border); border-radius: var(--radius-card); }
 .card [role='alert']:empty { position: absolute; }

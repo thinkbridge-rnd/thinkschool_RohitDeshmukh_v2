@@ -4,6 +4,11 @@ export interface Quote {
   readonly author: string;
   readonly text: string;
   readonly createdAt?: string;
+  // The two below come only with a single quote, not with the list.
+  /** Who added it, null when unknown */
+  readonly createdBy?: string | null;
+  /** Did I add it? */
+  readonly mine?: boolean;
 }
 
 /** The body of POST /api/quotes (QuoteInputRequest on the server). */

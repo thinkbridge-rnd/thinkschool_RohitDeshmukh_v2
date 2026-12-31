@@ -30,5 +30,16 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/quote/quote').then((m) => m.QuotePage),
     title: 'Quote',
   },
+  {
+    path: 'collections',
+    loadComponent: () => import('./pages/collections/collections').then((m) => m.CollectionsPage),
+    canActivate: [signedInGuard],
+    title: 'My collections',
+  },
+  {
+    path: 'collections/:id', // no guard: the API lets anyone read a collection
+    loadComponent: () => import('./pages/collection/collection').then((m) => m.CollectionPage),
+    title: 'Collection',
+  },
   { path: '**', redirectTo: '' },
 ];

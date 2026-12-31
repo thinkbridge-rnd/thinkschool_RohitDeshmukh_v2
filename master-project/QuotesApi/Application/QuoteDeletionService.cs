@@ -26,13 +26,13 @@ public sealed class QuoteDeletionService(
         using var activity = Telemetry.Source.StartActivity("delete-quote");
         activity?.SetTag("quote.id", quoteId);
 
-        if (await quotes.GetByIdAsync(quoteId, ct) is null)
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+
+        if (!await quotes.DeleteAsync(quoteId, ct))
         {
             activity?.SetTag("quote.found", false);
             return false;
         }
-
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
 
         var containing = await collections.GetContainingQuoteAsync(quoteId, ct);
         foreach (var collection in containing)
@@ -42,8 +42,6 @@ public sealed class QuoteDeletionService(
         }
 
         activity?.SetTag("quote.collections_affected", containing.Count);
-
-        var deleted = await quotes.DeleteAsync(quoteId, ct);
         await transaction.CommitAsync(ct);
 
         logger.LogInformation(
@@ -51,6 +49,6 @@ public sealed class QuoteDeletionService(
             quoteId,
             containing.Count);
 
-        return deleted;
+        return true;
     }
 }

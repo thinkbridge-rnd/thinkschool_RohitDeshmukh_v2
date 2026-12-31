@@ -10,13 +10,13 @@ import { Quote } from '../quote.model';
 import { QuotesStore } from './quotes.store';
 
 const quote = (id: number, text = `q${id}`): Quote => ({ id, author: 'Ada', text });
-const fivePlusFrom = (start: number) => [0, 1, 2, 3, 4].map((i) => quote(start + i));
+const sixFrom = (start: number) => [0, 1, 2, 3, 4, 5].map((i) => quote(start + i));
 
 describe('QuotesStore', () => {
   let store: QuotesStore;
   let http: HttpTestingController;
 
-  const request = (page: number, size = 5): TestRequest => http.expectOne(`/api/quotes?page=${page}&size=${size}`);
+  const request = (page: number, size = 6): TestRequest => http.expectOne(`/api/quotes?page=${page}&size=${size}`);
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -54,7 +54,7 @@ describe('QuotesStore', () => {
 
   it('error keeps the friendly message, and load() tries again', async () => {
     store.load();
-    await failEveryAttempt(http, '/api/quotes?page=1&size=5', (r) => r.flush(null, { status: 500, statusText: 'x' }));
+    await failEveryAttempt(http, '/api/quotes?page=1&size=6', (r) => r.flush(null, { status: 500, statusText: 'x' }));
 
     expect(store.status()).toBe('error');
     expect(store.error()).toContain('HTTP 500');
@@ -67,25 +67,25 @@ describe('QuotesStore', () => {
 
   it('concurrent updates: Next twice before the answer keeps only the last page', () => {
     store.load();
-    request(1).flush(fivePlusFrom(1));
+    request(1).flush(sixFrom(1));
 
     store.next();
     const page2 = request(2);
     store.next();
 
     expect(page2.cancelled).toBe(true);
-    request(3).flush([quote(11)]);
+    request(3).flush([quote(13)]);
     expect(store.page()).toBe(3);
-    expect(store.quotes().map((q) => q.id)).toEqual([11]);
+    expect(store.quotes().map((q) => q.id)).toEqual([13]);
   });
 
   it('reloading the same page keeps its quotes; another page never shows the old ones', () => {
     store.load();
-    request(1).flush(fivePlusFrom(1));
+    request(1).flush(sixFrom(1));
 
     store.load();
-    expect(store.count()).toBe(5);
-    request(1).flush(fivePlusFrom(1));
+    expect(store.count()).toBe(6);
+    request(1).flush(sixFrom(1));
 
     store.next();
     expect(store.count()).toBe(0);
@@ -94,7 +94,7 @@ describe('QuotesStore', () => {
 
   it('counts the pages from the X-Total-Count header', () => {
     store.load();
-    request(1).flush(fivePlusFrom(1), { headers: { 'X-Total-Count': '5' } });
+    request(1).flush(sixFrom(1), { headers: { 'X-Total-Count': '6' } });
 
     expect(store.totalPages()).toBe(1);
     expect(store.hasNext()).toBe(false); // a full page, but it is the only one
@@ -104,10 +104,10 @@ describe('QuotesStore', () => {
     store.load(3);
     request(3).flush([]);
 
-    store.setSize(10);
+    store.setSize(12);
 
     expect(store.page()).toBe(1);
-    request(1, 10).flush([quote(1)]);
+    request(1, 12).flush([quote(1)]);
   });
 
   it('finds a quote on the page it holds', () => {

@@ -113,3 +113,70 @@ Commit `459da6e` (24 Dec 2026)
 - Fixed: the API rejected the Function's token (no role). Reading worked only because it is open. Added the `quotes.read` app role, and `/api/whoami` to prove it (401 before, 403 after).
 - Fixed: `/robots.txt` answered with the app's page, so Lighthouse SEO was 91.
 - Added the custom domain `quotes.seerohit.works`.
+
+## Delete, collections and Microsoft login
+30 Dec 2026
+
+- Quote page: a **Delete quote** button that asks first. The API does not say who added a quote, so the button is there for every logged-in user, and a 403 shows "Only the person who added this quote can delete it."
+- New pages `/collections` (create, open, delete) and `/collections/:id` (its quotes, remove, delete).
+- Quote page: **Add to collection**. If the quote is already there (409), the page shows the API's own message.
+- Login page: **Log in with Microsoft**, with Microsoft's library `@azure/msal-browser`. It is a separate download, only when used.
+- API (`master-project`): added `GET /api/collections`, which returns only the caller's own collections. There was no way to list them before.
+- One place for failed deletes and adds (`failed-action.service.ts`): an expired login goes to the login page and comes back.
+- Added both addresses of the app (local and live) to the `QuotesApi` app registration in Entra.
+- Tested with a real Microsoft login: create, delete, a new token after a 401, and log out.
+- Fixed while testing on a phone size: a long collection name made the quote page wider than the screen.
+- Gateway (`week-3/quotes-gateway`): lets `DELETE` and `/api/collections` through. Tested on this computer with every call the app makes.
+- Not live yet: the new gateway and API must still be published to Azure.
+
+## A clearer look
+30 Dec 2026
+
+- One main button on each page (dark). Other buttons are outlined, and delete, remove and log out are quiet. "Yes, delete" is red.
+- The header is a real menu now: the page you are on is underlined, and it fits on one line on a phone.
+- Every page has the same width, so nothing jumps when you move between pages.
+- Quote page: the quote is the biggest text. "Quote 1" is a small label above it.
+- List: the whole card opens the quote, and "Per page" is next to the title.
+- Collections: lines between the rows, and the name box and **Create** are on one line.
+- Fields have a darker border, so they are easier to see (3:1 contrast).
+- Sharp corners everywhere (two values in `styles.css`).
+- Same colours and font as before. No new libraries.
+
+## Quotes as cards
+31 Dec 2026
+
+- The quotes are cards in a grid: 3 in a row on a desktop, 2 on a tablet, 1 on a phone. The author and **View** are at the bottom of every card.
+- 6, 12 or 24 per page (it was 5, 10 or 20), so the rows are full.
+- A very long quote stops after 6 lines in the grid. The quote page shows all of it.
+- The header and the grid are 960px wide. The other pages stay 640px, which is easier to read.
+
+## Delete only on my quotes, and an easier "Add to collection"
+31 Dec 2026
+
+- **Delete quote** is only on quotes you added. The API now says `mine: true` or `false` with each single quote.
+- The quote page says who added the quote: "Added by alice.morgan", or "Added by you". The API sends only the part of the email before the @, because everybody can read quotes.
+- An expired login gets a 401 on that call, so the app renews the login first. Without this, the button would disappear from your own quotes after 15 minutes.
+- **Add to collection** opens a list of your collections. Click one and the quote is in it: the row says "Added". Collections that already have the quote say "Added" too.
+- The same button is on every card of the list, only when you are logged in. The collections are loaded when you open the list, not for every card.
+- My collections: **New collection** is on top, and every collection below it has its own card. The whole card opens the collection.
+- The API must be published before this version of the app. With the old API, nobody sees **Delete quote**.
+
+## "Back" goes to the page I came from
+31 Dec 2026
+
+- On a quote, **Back** returns to the previous page: the list, or the collection I opened it from. Before, it always went to the list.
+- With no previous page (a shared link or a reload), or after the login page or the "add quote" form, it goes to the list.
+
+## Simpler and faster
+31 Dec 2026
+
+I counted the SQL commands of every call on my local SQL Server.
+
+| Call | Before | After | Why |
+|---|---|---|---|
+| Add a quote to a collection | 4 | 3 | The permission check already loaded the collection. `FindAsync` uses that copy |
+| Remove a quote from a collection | 3 | 2 | The same |
+| Delete a quote (in 2 collections) | 7 | 6 | Delete first. If nothing was deleted, stop. No extra read before |
+
+- Shorter comments and less CSS. The app looks and works the same.
+- Left as it is, because it is fast with 1,000 quotes: counting all quotes for "Page 1 of N", and no index on `CollectionItems.QuoteId`. Look again when there are far more quotes.

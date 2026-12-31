@@ -1,6 +1,8 @@
 using System.Security.Claims;
+using Microsoft.EntityFrameworkCore;
 using QuotesApi.Application;
 using QuotesApi.Authorization;
+using QuotesApi.Data;
 using QuotesApi.Domain;
 using QuotesApi.Infrastructure.Options;
 using QuotesApi.Infrastructure.Auth;
@@ -80,9 +82,18 @@ public static class QuoteEndpoints
         group.MapGet("/{id:int}", async Task<IResult> (
             int id,
             IQuoteRepository repository,
+            QuotesDbContext db,
+            ClaimsPrincipal user,
+            HttpRequest request,
             ILogger<QuoteEndpointsLogCategory> logger,
             CancellationToken ct) =>
         {
+            // An expired token: 401 makes the app renew it. Else the owner would see Mine = false.
+            if (request.Headers.Authorization.Count > 0 && user.Identity?.IsAuthenticated != true)
+            {
+                return Results.Unauthorized();
+            }
+
             var quote = await repository.GetByIdAsync(id, ct);
             if (quote is null)
             {
@@ -90,7 +101,10 @@ public static class QuoteEndpoints
                 return Results.NotFound();
             }
 
-            return Results.Ok(quote);
+            var mine = quote.OwnerId is not null && quote.OwnerId == user.GetOwnerKey();
+            return Results.Ok(new QuoteDetailResponse(
+                quote.Id, quote.Author, quote.Text, quote.CreatedAt, quote.IsDeleted,
+                await GetCreatorNameAsync(quote.OwnerId, db, ct), mine));
         });
 
         group.MapDelete("/{id:int}", async Task<IResult> (
@@ -113,6 +127,18 @@ public static class QuoteEndpoints
         return app;
     }
 
+    /// <summary>The part of the email before the @. Quotes are public, so never the whole email.</summary>
+    private static async Task<string?> GetCreatorNameAsync(string? ownerId, QuotesDbContext db, CancellationToken ct)
+    {
+        var parts = ownerId?.Split('|', 2);
+        if (parts is not [var scheme, var subject]) return null;
+        if (scheme == "entra") return "a Microsoft user"; // we store only their id
+        if (!int.TryParse(subject, out var userId)) return null;
+
+        var email = await db.Users.Where(u => u.Id == userId).Select(u => u.Email).FirstOrDefaultAsync(ct);
+        return email?.Split('@')[0];
+    }
+
     private static Dictionary<string, string[]> ToValidationErrors(IEnumerable<DomainError> errors) =>
         errors
             .GroupBy(e => e.Field ?? string.Empty)
@@ -120,3 +146,7 @@ public static class QuoteEndpoints
 }
 
 public sealed record QuoteInputRequest(string? Author, string? Text);
+
+/// <summary>CreatedBy: who added it, null when unknown. Mine: is that the caller?</summary>
+public sealed record QuoteDetailResponse(
+    int Id, string Author, string Text, DateTime CreatedAt, bool IsDeleted, string? CreatedBy, bool Mine);

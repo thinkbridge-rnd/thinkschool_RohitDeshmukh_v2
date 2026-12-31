@@ -1,6 +1,8 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, catchError, finalize, map, of, shareReplay, tap, throwError } from 'rxjs';
+import { Observable, catchError, defer, finalize, map, of, shareReplay, tap, throwError } from 'rxjs';
+
+import { MicrosoftLogin } from './microsoft-login.service';
 
 /** Exactly what POST /api/auth/login returns. */
 interface LoginResponse {
@@ -11,7 +13,8 @@ interface LoginResponse {
 
 interface Tokens {
   readonly access: string;
-  readonly refresh: string;
+  /** null after a Microsoft login: MSAL keeps that one. */
+  readonly refresh: string | null;
 }
 
 const STORAGE_KEY = 'quotes.tokens';
@@ -25,9 +28,12 @@ function savedTokens(): Tokens | null {
   }
 }
 
+const toTokens = (response: LoginResponse): Tokens => ({ access: response.access_token, refresh: response.refresh_token });
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
+  private readonly microsoft = inject(MicrosoftLogin);
 
   // Also saved in sessionStorage: a reload keeps you logged in, and closing the tab forgets them.
   // The price: any script running on this page could read them.
@@ -39,22 +45,31 @@ export class AuthService {
 
   login(email: string, password: string): Observable<void> {
     return this.http.post<LoginResponse>('/api/auth/login', { email, password }).pipe(
-      tap((response) => this.save(response)),
-      map(() => undefined),
+      map((response) => this.save(toTokens(response))),
     );
   }
 
+  /** After a Microsoft login the app works the same as after our own. */
+  useMicrosoftToken(access: string): void {
+    this.save({ access, refresh: null });
+  }
+
   /**
-   * Swap the refresh token for a new pair. A refresh token works only once: sending it twice makes the API
-   * revoke the whole token family. So callers that come while a refresh is running share that one.
+   * Get a new access token, from Microsoft or from our API. Our refresh token works only once,
+   * so calls that come at the same time share one refresh.
    */
   refresh(): Observable<void> {
-    const sent = this.tokens()?.refresh;
-    if (!sent) return throwError(() => new Error('Not signed in'));
+    const old = this.tokens();
+    if (!old) return throwError(() => new Error('Not signed in'));
 
-    this.refreshing ??= this.http.post<LoginResponse>('/api/auth/refresh', { refresh_token: sent }).pipe(
-      tap((response) => {
-        if (this.tokens()?.refresh === sent) this.save(response); // not if the user logged out meanwhile
+    const renewed: Observable<Tokens> =
+      old.refresh === null
+        ? defer(() => this.microsoft.renew()).pipe(map((access) => ({ access, refresh: null })))
+        : this.http.post<LoginResponse>('/api/auth/refresh', { refresh_token: old.refresh }).pipe(map(toTokens));
+
+    this.refreshing ??= renewed.pipe(
+      tap((tokens) => {
+        if (this.tokens() === old) this.save(tokens); // not if the user logged out meanwhile
       }),
       map(() => undefined),
       finalize(() => (this.refreshing = null)),
@@ -74,18 +89,19 @@ export class AuthService {
    * Emits false when the server could not be told, so the caller can say so.
    */
   logout(): Observable<boolean> {
-    const refresh = this.tokens()?.refresh;
+    const old = this.tokens();
     this.signOut();
-    if (!refresh) return of(true);
+    if (!old) return of(true);
 
-    return this.http.post('/api/auth/logout', { refresh_token: refresh }).pipe(
+    const told: Observable<unknown> =
+      old.refresh === null ? defer(() => this.microsoft.forget()) : this.http.post('/api/auth/logout', { refresh_token: old.refresh });
+    return told.pipe(
       map(() => true),
       catchError(() => of(false)),
     );
   }
 
-  private save(response: LoginResponse): void {
-    const tokens = { access: response.access_token, refresh: response.refresh_token };
+  private save(tokens: Tokens): void {
     this.tokens.set(tokens);
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(tokens));
   }

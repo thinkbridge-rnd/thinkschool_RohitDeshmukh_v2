@@ -1,0 +1,38 @@
+<main class="narrow page">
+  <section class="card" aria-labelledby="collection-heading">
+    <h1 id="collection-heading">{{ collection()?.name ?? 'Collection' }}</h1>
+
+    <div role="alert">
+      @if (error()) {
+        <p class="error">{{ error() }}</p>
+      }
+    </div>
+
+    @if (collection()) {
+      <ul>
+        @for (quote of quotes(); track quote.id) {
+          <li>
+            <blockquote>{{ quote.text }}</blockquote>
+            <div class="actions">
+              <cite>{{ quote.author }}</cite>
+              <a class="button" [routerLink]="['/quotes', quote.id]" [attr.aria-label]="'View quote ' + quote.id">View</a>
+              @if (auth.signedIn()) {
+                <button type="button" class="quiet remove" [attr.aria-label]="'Remove quote ' + quote.id" (click)="remove(quote.id)">Remove</button>
+              }
+            </div>
+          </li>
+        } @empty {
+          <li>No quotes here yet. Open a quote and add it to this collection.</li>
+        }
+      </ul>
+      @if (auth.signedIn()) {
+        <app-confirm-button question="Delete collection?" label="Delete collection" (confirmed)="delete()" />
+      }
+    } @else if (!error()) {
+      <p role="status">Loading collection…</p>
+    }
+  </section>
+  @if (auth.signedIn()) {
+    <a class="back" routerLink="/collections">Back to my collections</a>
+  }
+</main>

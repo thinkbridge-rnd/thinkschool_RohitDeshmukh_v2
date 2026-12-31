@@ -13,7 +13,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
   `,
   styles: `
     nav { display: flex; gap: var(--space-100); margin-bottom: var(--space-200); }
-    a[aria-current='page'] { background: var(--color-text); color: var(--color-surface); }
+    a[aria-current='page'] { border-color: var(--color-text); }
   `,
 })
 export class FormSwitch {}
