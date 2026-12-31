@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using QuotesApi.Application;
 using QuotesApi.Data;
+using QuotesApi.Infrastructure.Caching;
 using QuotesApi.Infrastructure.Options;
 using QuotesApi.Infrastructure.Auth;
 using QuotesApi.Infrastructure.Http;
@@ -52,6 +53,14 @@ public static class ServiceCollectionExtensions
         services.AddScoped<QuoteDeletionService>();
         services.AddScoped<QuoteCreationService>();
         services.AddScoped<CollectionService>();
+
+        // The quotes list is read far more often than it changes, so it is cached: in memory, and also in
+        // Redis when Redis:ConnectionString is set (needed only when several copies of the API run).
+        var redis = configuration["Redis:ConnectionString"];
+        if (!string.IsNullOrEmpty(redis))
+            services.AddStackExchangeRedisCache(o => o.Configuration = redis);
+        services.AddHybridCache();
+        services.AddSingleton<QuoteListCache>();
 
         // Transient: stateless and cheap, a new instance every time it is resolved.
         services.AddTransient<QuoteInputValidator>();

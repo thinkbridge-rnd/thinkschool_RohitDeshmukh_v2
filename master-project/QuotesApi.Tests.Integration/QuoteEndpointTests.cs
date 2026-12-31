@@ -103,6 +103,25 @@ public class QuoteEndpointTests
     }
 
     [Fact]
+    public async Task GetQuotes_ShowsAnAddedAndADeletedQuoteAtOnce_EvenIfTheListWasCached()
+    {
+        // Arrange: the empty list is now in the cache
+        using var factory = new QuotesApiFactory();
+        using var client = await factory.NewAuthenticatedClientAsync();
+        await client.GetAsync("/api/quotes");
+
+        // Act
+        var created = await client.PostAsJsonAsync("/api/quotes", new QuoteInputRequest("Ada", "Hello"));
+        var afterAdd = await client.GetFromJsonAsync<JsonElement>("/api/quotes");
+        await client.DeleteAsync(created.Headers.Location);
+        var afterDelete = await client.GetFromJsonAsync<JsonElement>("/api/quotes");
+
+        // Assert
+        afterAdd.GetArrayLength().Should().Be(1);
+        afterDelete.GetArrayLength().Should().Be(0);
+    }
+
+    [Fact]
     public async Task GetQuoteById_AfterCreate_ReturnsThatQuote()
     {
         // Arrange

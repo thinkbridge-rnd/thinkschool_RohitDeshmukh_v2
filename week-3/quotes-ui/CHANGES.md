@@ -180,3 +180,19 @@ I counted the SQL commands of every call on my local SQL Server.
 
 - Shorter comments and less CSS. The app looks and works the same.
 - Left as it is, because it is fast with 1,000 quotes: counting all quotes for "Page 1 of N", and no index on `CollectionItems.QuoteId`. Look again when there are far more quotes.
+
+## The quotes list is cached (HybridCache)
+31 Dec 2026
+
+The API keeps each page of the list, so it does not ask the database every time. 50 users, 10 seconds, on my laptop:
+
+| | Before | After |
+|---|---|---|
+| Requests per second | about 1,900 | about 19,600 |
+| Usual answer time | 23 ms | 2 ms |
+| SQL queries | about 38,000 | 2 |
+| SQL queries when 100 users open the same new page together | 200 | 2 |
+
+- Adding or deleting a quote clears the list, so the change shows at once.
+- It works with memory only. Redis is optional: set `Redis:ConnectionString` when more than one copy of the API runs. Without Redis, another copy can show the old list for up to 10 seconds.
+- Measure it again with `master-project/scripts/load-test.sh`.

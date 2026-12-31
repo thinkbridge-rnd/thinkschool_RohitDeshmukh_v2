@@ -23,6 +23,7 @@ public static class AuthTestSupport
         builder.UseSetting("Jwt:SigningKey", signingKey ?? SigningKey);
         // Never read a real Key Vault from tests, even if the developer's user-secrets set KeyVault:Uri.
         builder.UseSetting("KeyVault:Uri", "");
+        builder.UseSetting("Redis:ConnectionString", ""); // memory only: tests must not share a cache
         if (accessTokenMinutes is { } m) builder.UseSetting("Jwt:AccessTokenLifetime", TimeSpan.FromMinutes(m).ToString());
         return builder;
     }
