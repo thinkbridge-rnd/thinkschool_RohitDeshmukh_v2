@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using QuotesApi.Domain.Quotes;
 using QuotesApi.Domain.Users;
+using QuotesApi.Infrastructure.Messaging;
 using QuotesApi.Data;
 
 namespace QuotesApi.Repositories;
@@ -62,7 +63,9 @@ public sealed class QuoteRepository(
     }
     public async Task<Quote> AddAsync(Quote quote, CancellationToken ct)
     {
+        // One SaveChanges is one transaction: both rows are saved, or neither is.
         db.Quotes.Add(quote);
+        db.OutboxMessages.Add(new OutboxMessage { Quote = quote, CreatedAt = quote.CreatedAt });
         await db.SaveChangesAsync(ct);
 
         logger.LogInformation("Inserted quote {QuoteId} by {Author}", quote.Id, quote.Author);

@@ -196,3 +196,12 @@ The API keeps each page of the list, so it does not ask the database every time.
 - Adding or deleting a quote clears the list, so the change shows at once.
 - It works with memory only. Redis is optional: set `Redis:ConnectionString` when more than one copy of the API runs. Without Redis, another copy can show the old list for up to 10 seconds.
 - Measure it again with `master-project/scripts/load-test.sh`.
+
+## Service Bus and the outbox
+31 Dec 2026
+
+- Adding a quote also saves a row in `OutboxMessages`, in the same transaction. Every 5 seconds the API sends the new rows to Service Bus.
+- The audit worker reads each message and writes a log line. The mail worker comes later.
+- If Service Bus is down or not set up, adding a quote still works. The message waits in the outbox and is sent later.
+- A message can arrive twice. `ProcessedMessages` remembers the finished ones, so the work is done once.
+- On my machine I use the free emulator. The command is at the top of `master-project/servicebus-emulator/docker-compose.yml`.

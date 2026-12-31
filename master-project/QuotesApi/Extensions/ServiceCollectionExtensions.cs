@@ -1,3 +1,5 @@
+using Azure.Identity;
+using Azure.Messaging.ServiceBus;
 using Microsoft.EntityFrameworkCore;
 using QuotesApi.Application;
 using QuotesApi.Data;
@@ -5,6 +7,7 @@ using QuotesApi.Infrastructure.Caching;
 using QuotesApi.Infrastructure.Options;
 using QuotesApi.Infrastructure.Auth;
 using QuotesApi.Infrastructure.Http;
+using QuotesApi.Infrastructure.Messaging;
 using QuotesApi.Infrastructure.Observability;
 using QuotesApi.Infrastructure.Time;
 using QuotesApi.Repositories;
@@ -67,6 +70,22 @@ public static class ServiceCollectionExtensions
 
         // Singleton: stateless and thread-safe, one instance for the app's lifetime.
         services.AddSingleton<IClock, SystemClock>();
+
+        // Service Bus. Azure: ServiceBus:Namespace, and the app logs in with its own identity (no key).
+        // This machine: ServiceBus:ConnectionString, the free emulator (see servicebus-emulator/).
+        // Neither is set: quotes still work, and the messages wait in the outbox.
+        var azureNamespace = configuration["ServiceBus:Namespace"];
+        var emulator = configuration["ServiceBus:ConnectionString"];
+        if (!string.IsNullOrEmpty(azureNamespace) || !string.IsNullOrEmpty(emulator))
+        {
+            services.AddSingleton(_ => string.IsNullOrEmpty(azureNamespace)
+                ? new ServiceBusClient(emulator)
+                : new ServiceBusClient(azureNamespace, new DefaultAzureCredential()));
+            services.AddSingleton(sp => sp.GetRequiredService<ServiceBusClient>().CreateSender(QuotePublisher.Topic));
+            services.AddSingleton<QuotePublisher>();
+            services.AddHostedService<OutboxRelay>();
+            services.AddHostedService<AuditWorker>();
+        }
 
         services.AddExceptionHandler<DomainExceptionHandler>();
         services.AddProblemDetails();

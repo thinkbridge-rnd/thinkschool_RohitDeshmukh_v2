@@ -24,6 +24,7 @@ public static class AuthTestSupport
         // Never read a real Key Vault from tests, even if the developer's user-secrets set KeyVault:Uri.
         builder.UseSetting("KeyVault:Uri", "");
         builder.UseSetting("Redis:ConnectionString", ""); // memory only: tests must not share a cache
+        builder.UseSetting("ServiceBus:ConnectionString", ""); // no Service Bus in tests
         if (accessTokenMinutes is { } m) builder.UseSetting("Jwt:AccessTokenLifetime", TimeSpan.FromMinutes(m).ToString());
         return builder;
     }

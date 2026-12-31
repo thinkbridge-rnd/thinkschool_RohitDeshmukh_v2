@@ -1,3 +1,6 @@
+using Azure.Messaging.ServiceBus;
+using NSubstitute;
+using QuotesApi.Infrastructure.Messaging;
 using OpenTelemetry.Logs;
 using OpenTelemetry.Trace;
 using System.Net.Http.Headers;
@@ -48,6 +51,9 @@ public sealed class QuotesApiFactory : WebApplicationFactory<Program>
 
     public FakeClock Clock { get; }
 
+    /// <summary>A fake Service Bus: remembers what the relay sent.</summary>
+    public ServiceBusSender Sender { get; } = Substitute.For<ServiceBusSender>();
+
     /// <summary>Every log event the app writes while this factory's host runs.</summary>
     public CapturedLogs Logs { get; } = new();
 
@@ -77,6 +83,7 @@ public sealed class QuotesApiFactory : WebApplicationFactory<Program>
         // (it would switch on App Insights with the real connection string), so blank it here.
         builder.UseSetting("KeyVault:Uri", "");
         builder.UseSetting("Redis:ConnectionString", ""); // memory only: tests must not share a cache
+        builder.UseSetting("ServiceBus:ConnectionString", ""); // no Service Bus in tests
         foreach (var (key, value) in Settings) builder.UseSetting(key, value);
         builder.ConfigureServices(services =>
         {
@@ -85,6 +92,9 @@ public sealed class QuotesApiFactory : WebApplicationFactory<Program>
 
             services.RemoveAll<IClock>();
             services.AddSingleton<IClock>(Clock);
+
+            services.AddSingleton(Sender);
+            services.AddSingleton<QuotePublisher>();
 
             // Serilog's ReadFrom.Services picks this up, so tests can assert on real log events.
             services.AddSingleton<Serilog.Core.ILogEventSink>(Logs);

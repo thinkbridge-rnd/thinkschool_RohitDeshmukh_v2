@@ -1,0 +1,17 @@
+# Free local copy of Azure Service Bus. It keeps its data in the SQL Server container that already runs on port 1433.
+# Start it (the password is read from that container, never written in a file):
+#   MSSQL_SA_PASSWORD=$(docker exec sqlserver printenv MSSQL_SA_PASSWORD) docker compose up -d
+name: quotes-app
+services:
+  servicebus:
+    container_name: quotes-servicebus
+    image: mcr.microsoft.com/azure-messaging/servicebus-emulator:latest
+    volumes:
+      - ./config.json:/ServiceBus_Emulator/ConfigFiles/Config.json:ro
+    ports:
+      - "127.0.0.1:5672:5672" # messages
+      - "127.0.0.1:5300:5300" # health check
+    environment:
+      SQL_SERVER: host.docker.internal
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?see the start command at the top}
+      ACCEPT_EULA: "Y"

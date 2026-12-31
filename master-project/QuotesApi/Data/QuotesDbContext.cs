@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using QuotesApi.Domain.Collections;
 using QuotesApi.Domain.Quotes;
 using QuotesApi.Domain.Users;
+using QuotesApi.Infrastructure.Messaging;
 
 namespace QuotesApi.Data;
 
@@ -16,6 +17,8 @@ public abstract class QuotesDbContext(DbContextOptions options) : DbContext(opti
     public DbSet<Collection> Collections => Set<Collection>();
     public DbSet<User> Users => Set<User>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<ProcessedMessage> ProcessedMessages => Set<ProcessedMessage>();
+    public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -72,6 +75,24 @@ public abstract class QuotesDbContext(DbContextOptions options) : DbContext(opti
             entity.Property(t => t.ReplacedByToken).HasMaxLength(64);
             entity.HasIndex(t => t.FamilyId);
             entity.HasOne<User>().WithMany().HasForeignKey(t => t.UserId);
+        });
+
+        modelBuilder.Entity<ProcessedMessage>(entity =>
+        {
+            entity.ToTable("ProcessedMessages");
+            // Each subscription gets its own copy of a message.
+            entity.HasKey(p => new { p.Subscription, p.MessageId });
+            entity.Property(p => p.Subscription).HasMaxLength(50);
+            entity.Property(p => p.MessageId).HasMaxLength(128);
+        });
+
+        modelBuilder.Entity<OutboxMessage>(entity =>
+        {
+            entity.ToTable("OutboxMessages");
+            entity.HasKey(o => o.Id);
+            entity.HasOne(o => o.Quote).WithMany().HasForeignKey(o => o.QuoteId);
+            // The relay looks for unsent rows every 5 seconds.
+            entity.HasIndex(o => o.SentAt);
         });
 
         modelBuilder.Entity<Collection>(entity =>
