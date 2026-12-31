@@ -2,6 +2,7 @@ using System.Security.Claims;
 using QuotesApi.Application;
 using QuotesApi.Authorization;
 using QuotesApi.Domain;
+using QuotesApi.Infrastructure.Caching;
 using QuotesApi.Infrastructure.Options;
 using QuotesApi.Infrastructure.Auth;
 using QuotesApi.Infrastructure.Http;
@@ -22,7 +23,7 @@ public static class QuoteEndpoints
     {
         var group = app.MapGroup("/api/quotes");
         group.MapGet("/", async Task<IResult> (
-            IQuoteRepository repository,
+            QuoteListCache cache,
             IOptionsSnapshot<PagingOptions> paging,
             ILogger<QuoteEndpointsLogCategory> logger,
             HttpResponse response,
@@ -33,17 +34,17 @@ public static class QuoteEndpoints
             // IOptionsSnapshot: bound again for each request, so an edit to Paging in appsettings.json
             // applies to the next request without a restart.
             var pageSize = paging.Value.Resolve(size);
-            var quotes = await repository.GetPagedAsync(page, pageSize, ct);
+            var list = await cache.GetAsync(Math.Max(1, page), pageSize, ct);
             logger.LogInformation(
                 "GET /api/quotes returned {Count} quotes (page={Page}, size={Size})",
-                quotes.Count,
+                list.Quotes.Count,
                 page,
                 pageSize);
 
             // A header, so the body stays the same array. The UI needs it to show "Page 1 of N".
-            response.Headers["X-Total-Count"] = (await repository.CountAsync(ct)).ToString();
+            response.Headers["X-Total-Count"] = list.TotalCount.ToString();
 
-            return Results.Ok(quotes);
+            return Results.Ok(list.Quotes);
         });
 
         group.MapPost("/", async Task<IResult> (

@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using QuotesApi.Application;
 using QuotesApi.Data;
 // using QuotesApi.Infrastructure.BackgroundJobs;
+using QuotesApi.Infrastructure.Caching;
 using QuotesApi.Infrastructure.Options;
 using QuotesApi.Infrastructure.Auth;
 using QuotesApi.Infrastructure.Http;
@@ -56,6 +57,10 @@ public static class ServiceCollectionExtensions
         services.AddScoped<QuoteDeletionService>();
         services.AddScoped<QuoteCreationService>();
         services.AddScoped<CollectionService>();
+
+        // The list of quotes is read far more often than it changes, so it is cached.
+        services.AddHybridCache();
+        services.AddSingleton<QuoteListCache>();
 
         // Transient: stateless and cheap, a new instance every time it is resolved.
         services.AddTransient<QuoteInputValidator>();
