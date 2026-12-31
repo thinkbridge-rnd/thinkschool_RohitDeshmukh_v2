@@ -14,12 +14,17 @@ public sealed record QuoteList(IReadOnlyList<QuoteListItem> Quotes, int TotalCou
 /// <summary>Keeps the pages of GET /api/quotes in the cache for one minute.</summary>
 public sealed class QuoteListCache(HybridCache cache, IServiceScopeFactory scopes, ILogger<QuoteListCache> logger)
 {
+    private const string Tag = "quotes";
     private static readonly HybridCacheEntryOptions OneMinute = new() { Expiration = TimeSpan.FromMinutes(1) };
 
     // If many requests want the same missing page, HybridCache runs LoadAsync once and they all get its result.
     public ValueTask<QuoteList> GetAsync(int page, int size, CancellationToken ct) =>
         cache.GetOrCreateAsync($"quotes:page={page}:size={size}", token => LoadAsync(page, size, token), OneMinute,
-            cancellationToken: ct);
+            [Tag], ct);
+
+    // One new or deleted quote moves the quotes on many pages and changes the total, so every page is cleared.
+    // It takes no token: the change is already saved, so the clearing must finish even if the user has left.
+    public ValueTask ClearAsync() => cache.RemoveByTagAsync(Tag);
 
     private async ValueTask<QuoteList> LoadAsync(int page, int size, CancellationToken ct)
     {

@@ -51,6 +51,7 @@ public static class QuoteEndpoints
             QuoteInputRequest request,
             QuoteInputValidator validator,
             QuoteCreationService creation,
+            QuoteListCache cache,
             ClaimsPrincipal user,
             ILogger<QuoteEndpointsLogCategory> logger,
             CancellationToken ct) =>
@@ -73,6 +74,7 @@ public static class QuoteEndpoints
             }
 
             var created = result.Value;
+            await cache.ClearAsync();
             logger.LogInformation("POST /api/quotes created quote {QuoteId}", created.Id);
 
             // Nothing is published here. The outbox row was saved with the quote, and OutboxRelay sends it.
@@ -98,6 +100,7 @@ public static class QuoteEndpoints
         group.MapDelete("/{id:int}", async Task<IResult> (
             int id,
             QuoteDeletionService deletion,
+            QuoteListCache cache,
             ILogger<QuoteEndpointsLogCategory> logger,
             CancellationToken ct) =>
         {
@@ -108,6 +111,8 @@ public static class QuoteEndpoints
                 return Results.NotFound();
             }
 
+            // Here and not in the repository: only now is the transaction committed.
+            await cache.ClearAsync();
             logger.LogInformation("DELETE /api/quotes/{QuoteId} succeeded", id);
             return Results.NoContent();
         }).RequireAuthorization(Policies.CanEditQuotes, Policies.CanDeleteOwnQuote);
