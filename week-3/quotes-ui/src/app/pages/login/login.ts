@@ -35,7 +35,7 @@ export class LoginPage {
 
   /** Where the guard wanted to go, from ?returnUrl=. */
   readonly returnUrl = input<string>();
-  /** Only paths inside this app: the value comes from the address bar, so anyone can write it. */
+  /** Only paths inside this app: anyone can write the address. */
   private readonly target = computed(() => {
     const url = this.returnUrl();
     return url?.startsWith('/') && !url.startsWith('//') ? url : '/';

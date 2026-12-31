@@ -13,7 +13,7 @@ interface LoginResponse {
 
 interface Tokens {
   readonly access: string;
-  /** null after a Microsoft login: Microsoft's library keeps that refresh token itself. */
+  /** null after a Microsoft login: MSAL keeps that one. */
   readonly refresh: string | null;
 }
 
@@ -49,15 +49,14 @@ export class AuthService {
     );
   }
 
-  /** Logged in on Microsoft's page: from here on the app works the same as after our own login. */
+  /** After a Microsoft login the app works the same as after our own. */
   useMicrosoftToken(access: string): void {
     this.save({ access, refresh: null });
   }
 
   /**
-   * Get a new access token: from Microsoft after a Microsoft login, else from our API. Our refresh token works
-   * only once: sending it twice makes the API revoke the whole token family. So callers that come while a refresh
-   * is running share that one.
+   * Get a new access token, from Microsoft or from our API. Our refresh token works only once,
+   * so calls that come at the same time share one refresh.
    */
   refresh(): Observable<void> {
     const old = this.tokens();

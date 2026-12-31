@@ -1,5 +1,5 @@
 import { Component, ElementRef, afterNextRender, computed, inject, input, viewChild } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Router, RouterLink, UrlTree } from '@angular/router';
 
 import { NoticeService } from '../../notice.service';
 import { QuoteDetail } from '../../quote-detail/quote-detail';
@@ -18,7 +18,7 @@ import { QuoteDetail } from '../../quote-detail/quote-detail';
           <p role="alert" class="error">This quote does not exist.</p>
         </section>
       }
-      <a class="back" routerLink="/">Back to all quotes</a>
+      <a class="back" [routerLink]="previousPage">Back</a>
     </main>
   `,
   styles: `
@@ -36,9 +36,17 @@ export class QuotePage {
   private readonly router = inject(Router);
   private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
 
+  /** Where "Back" goes: the page before, or the list when there is none or it was a form. */
+  protected readonly previousPage = this.findPreviousPage();
+
   constructor() {
     // The "View" link that was clicked is gone; start keyboard and screen reader users at the top of this page.
     afterNextRender(() => this.main().nativeElement.focus());
+  }
+
+  private findPreviousPage(): UrlTree | string {
+    const url = this.router.currentNavigation()?.previousNavigation?.finalUrl;
+    return url && !/^\/(login|quotes\/new)/.test(url.toString()) ? url : '/';
   }
 
   protected onDeleted(id: number): void {

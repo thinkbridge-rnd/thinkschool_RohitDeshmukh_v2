@@ -2,18 +2,21 @@ import { Component, effect, inject } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 
+import { AddToCollection } from '../add-to-collection/add-to-collection';
+import { AuthService } from '../auth.service';
 import { QuotesStore } from './quotes.store';
 
 /** The list page. It only shows the store and tells it what the user clicked. */
 @Component({
   selector: 'app-quotes-list',
-  imports: [RouterLink],
+  imports: [RouterLink, AddToCollection],
   templateUrl: './quotes-list.html',
   styleUrl: './quotes-list.css',
 })
 export class QuotesList {
   protected readonly store = inject(QuotesStore);
-  protected readonly sizes = [5, 10, 20] as const;
+  protected readonly auth = inject(AuthService);
+  protected readonly sizes = [6, 12, 24] as const; // full rows of 2 or 3
 
   constructor() {
     // Fetch on every visit, so a quote added since the last one shows up.

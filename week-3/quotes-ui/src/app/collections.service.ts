@@ -5,22 +5,21 @@ import { Observable } from 'rxjs';
 import { Collection } from './collection.model';
 import { Quote } from './quote.model';
 
-/** Every collection call the API has. authInterceptor adds the token. */
+/** All collection calls. authInterceptor adds the token. */
 @Injectable({ providedIn: 'root' })
 export class CollectionsService {
   private readonly http = inject(HttpClient);
 
-  /** The logged-in user's own collections, by name. */
+  /** Only my own, by name. */
   getMine(): Observable<Collection[]> {
     return this.http.get<Collection[]>('/api/collections');
   }
 
-  /** Anyone may read a collection, also without a login. */
+  /** No login needed. */
   get(id: string): Observable<Collection> {
     return this.http.get<Collection>(url(id));
   }
 
-  /** The quotes in it, in the order they were added. */
   getQuotes(id: string): Observable<Quote[]> {
     return this.http.get<Quote[]>(`${url(id)}/quotes`);
   }
@@ -29,12 +28,12 @@ export class CollectionsService {
     return this.http.post<Collection>('/api/collections', { name });
   }
 
-  /** The three below: 403 when it is somebody else's collection. */
+  /** The three below: 403 when it is not yours. */
   delete(id: string): Observable<void> {
     return this.http.delete<void>(url(id));
   }
 
-  /** 409 when the quote is already in it, or when it is full (50 quotes). */
+  /** 409: already in it, or full (50 quotes). */
   addQuote(id: string, quoteId: number): Observable<Collection> {
     return this.http.post<Collection>(`${url(id)}/items`, { quoteId });
   }
@@ -44,5 +43,5 @@ export class CollectionsService {
   }
 }
 
-/** The id can come from the address bar, so it is encoded: it must stay one part of the path. */
+/** The id can come from the address bar, so encode it. */
 const url = (id: string) => `/api/collections/${encodeURIComponent(id)}`;

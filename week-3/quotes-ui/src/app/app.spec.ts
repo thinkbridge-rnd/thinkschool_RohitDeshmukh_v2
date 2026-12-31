@@ -85,7 +85,7 @@ describe('App: pages, login and logout', () => {
     expect(el.querySelector('app-quote-detail blockquote')?.textContent).toContain('Luck is preparation.');
     expect(document.activeElement?.tagName).toBe('MAIN');
 
-    await click('Back to all quotes');
+    await click('Back');
     expect(router.url).toBe('/');
     await answerList();
   });
@@ -93,7 +93,7 @@ describe('App: pages, login and logout', () => {
   it('keeps the list page and size when you come back from a quote', async () => {
     await answerList();
     const select = el.querySelector('select')!;
-    select.value = '10';
+    select.value = '12';
     select.dispatchEvent(new Event('change'));
     await settle();
     await answerList();
@@ -103,7 +103,7 @@ describe('App: pages, login and logout', () => {
     await go('/');
 
     const request = http.expectOne((r) => r.url === '/api/quotes');
-    expect(request.request.params.get('size')).toBe('10');
+    expect(request.request.params.get('size')).toBe('12');
     request.flush([seneca]);
   });
 

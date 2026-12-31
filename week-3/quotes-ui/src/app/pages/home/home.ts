@@ -6,7 +6,7 @@ import { QuotesList } from '../../quotes-list/quotes-list';
   selector: 'app-home-page',
   imports: [QuotesList],
   template: `
-    <main class="narrow">
+    <main class="wide">
       <app-quotes-list />
     </main>
   `,

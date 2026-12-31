@@ -10,7 +10,7 @@ import { ConfirmButton } from '../../confirm-button/confirm-button';
 import { FailedAction } from '../../failed-action.service';
 import { NoticeService } from '../../notice.service';
 
-/** /collections : the logged-in user's collections, and a small form to make one. */
+/** /collections : make a collection, and see yours. */
 @Component({
   selector: 'app-collections-page',
   imports: [ReactiveFormsModule, RouterLink, ConfirmButton],
@@ -28,7 +28,7 @@ export class CollectionsPage {
   protected readonly min = NAME_MIN_LENGTH;
   protected readonly max = NAME_MAX_LENGTH;
 
-  /** null until the first answer arrives. */
+  /** null = still loading */
   protected readonly collections = signal<readonly Collection[] | null>(null);
   protected readonly error = signal('');
   protected readonly saving = signal(false);

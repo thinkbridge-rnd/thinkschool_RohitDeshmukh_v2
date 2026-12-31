@@ -4,8 +4,7 @@ ul { list-style: none; margin: 0; padding: 0; display: grid; }
 li + li { border-top: 1px solid var(--color-border); }
 li { display: grid; gap: var(--space-75); padding: var(--space-200) 0; }
 h1, blockquote { overflow-wrap: anywhere; }
-blockquote { font-weight: 500; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-75); }
 .remove { margin-right: calc(-1 * var(--space-100)); }
 .actions cite { margin-right: auto; }
-blockquote { font-size: 18px; line-height: 28px; }
+blockquote { font-size: 18px; line-height: 28px; font-weight: 500; }

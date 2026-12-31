@@ -13,7 +13,7 @@ import { Quote } from '../../quote.model';
 
 const NOT_YOURS = 'Only the owner of this collection can change it.';
 
-/** /collections/:id : one collection and its quotes. Anyone with the link can read it. */
+/** /collections/:id : one collection and its quotes. No login needed to read. */
 @Component({
   selector: 'app-collection-page',
   imports: [RouterLink, ConfirmButton],
@@ -28,7 +28,7 @@ export class CollectionPage implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   protected readonly auth = inject(AuthService);
 
-  /** The :id part of the URL, bound by the router. */
+  /** From the URL */
   readonly id = input.required<string>();
 
   protected readonly collection = signal<Collection | null>(null);
@@ -36,7 +36,7 @@ export class CollectionPage implements OnInit {
   protected readonly error = signal('');
 
   ngOnInit(): void {
-    // Two calls: the collection has the name, /quotes has the quotes. forkJoin waits for both.
+    // The name and the quotes are two calls. forkJoin waits for both.
     forkJoin([this.api.get(this.id()), this.api.getQuotes(this.id())])
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({

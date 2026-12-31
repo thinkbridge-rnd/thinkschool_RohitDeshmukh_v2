@@ -30,16 +30,16 @@ import { NoticeService } from './notice.service';
   `,
   styles: `
     .topbar { background: var(--color-surface); border-bottom: 1px solid var(--color-border); }
-    /* 8px here and 8px in each link make the 16px every page has, so the words line up with the page below. */
+    /* 8px here + 8px in each link = the 16px of every page */
     nav { max-width: var(--page-width); margin: 0 auto; padding: var(--space-75); }
     nav, .account { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-50); }
     .account { margin-left: auto; }
-    /* 44px high, so they are easy to tap */
+    /* 44px high: easy to tap */
     nav a:not(.button), nav button { padding: var(--space-100) var(--space-75); font-size: 14px; line-height: 20px; font-weight: 600; }
     nav a:not(.button) { color: var(--color-text-muted); text-decoration: none; border-radius: var(--radius-control); }
     nav a:not(.button):hover, nav a[aria-current='page']:not(.button) { color: var(--color-text); }
     nav a[aria-current='page']:not(.button) { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
-    .notice { max-width: calc(var(--page-width) - 2 * var(--space-200)); margin: 0 auto; font-weight: 600; overflow-wrap: anywhere; }
+    .notice { max-width: calc(var(--reading-width) - 2 * var(--space-200)); margin: 0 auto; font-weight: 600; overflow-wrap: anywhere; }
     .notice:not(:empty) { margin-top: var(--space-300); }
     @media (max-width: 672px) { .notice { margin-inline: var(--space-200); } }
     @media (max-width: 400px) { nav, .account { gap: 0; } }

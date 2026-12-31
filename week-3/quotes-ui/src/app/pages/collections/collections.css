@@ -1,9 +1,13 @@
-.page { display: grid; gap: var(--space-200); }
+.page { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-200); }
+.page > button { justify-self: start; }
+.page > [role='alert']:empty { position: absolute; }
 
-ul { list-style: none; margin: 0; padding: 0; display: grid; }
-li + li { border-top: 1px solid var(--color-border); }
-li { padding: var(--space-75) 0; min-height: 56px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-100); }
+ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-200); }
+li { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-100); padding-block: var(--space-200); }
 .row { display: flex; gap: var(--space-100); }
 .row input { min-width: 0; }
-li a { color: var(--color-text); font-weight: 600; margin-right: var(--space-75); }
-li a, li p { overflow-wrap: anywhere; }
+li a { color: var(--color-text); font-weight: 600; margin-right: var(--space-75); overflow-wrap: anywhere; }
+/* The link covers the whole card. Delete stays above it. */
+li a::after { content: ''; position: absolute; inset: 0; }
+li:has(a):hover { border-color: var(--color-text); }
+li app-confirm-button { position: relative; z-index: 1; }

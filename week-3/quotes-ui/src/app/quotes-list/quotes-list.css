@@ -12,13 +12,17 @@
 .number, .pager span { color: var(--color-text-muted); }
 .line { display: flex; align-items: baseline; gap: var(--space-100); }
 
-ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-100); }
+/* As many cards in a row as fit: 3, 2 or 1 */
+ul {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: var(--space-200);
+}
 li {
   position: relative; /* the View link covers the whole card */
   display: flex;
   flex-direction: column;
   gap: var(--space-100);
-  padding: var(--space-200) var(--space-300);
+  padding: var(--space-300);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
@@ -26,10 +30,16 @@ li {
 }
 
 li:hover { border-color: var(--color-text); }
-li a::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius-card); }
+li a::after { content: ''; position: absolute; inset: 0; }
 blockquote { font-size: 18px; line-height: 28px; font-weight: 500; overflow-wrap: anywhere; }
+/* At most 6 lines on a card. The quote page shows all of it. */
+li blockquote { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; }
 
-.meta { display: flex; align-items: center; justify-content: space-between; gap: var(--space-200); }
+/* At the bottom of the card */
+.meta { margin-top: auto; padding-top: var(--space-100); display: flex; align-items: center; justify-content: space-between; gap: var(--space-100); }
+/* Logged in: the author gets its own line */
+.meta.signed-in { flex-wrap: wrap; }
+.signed-in cite { flex-basis: 100%; }
 
 @media (prefers-reduced-motion: reduce) {
   li { transition: none; }

@@ -24,8 +24,11 @@
             <span class="number">{{ quote.id }}</span>
             <blockquote [style.view-transition-name]="'quote-' + quote.id">{{ quote.text }}</blockquote>
           </div>
-          <div class="meta">
+          <div class="meta" [class.signed-in]="auth.signedIn()">
             <cite>{{ quote.author }}</cite>
+            @if (auth.signedIn()) {
+              <app-add-to-collection [quoteId]="quote.id" />
+            }
             <a class="button" [routerLink]="['/quotes', quote.id]" [attr.aria-label]="'View quote ' + quote.id">View</a>
           </div>
         </li>

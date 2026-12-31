@@ -11,7 +11,7 @@ import { AuthService } from './auth.service';
 import { apiInterceptors } from './http/api-interceptors';
 import { RETRY_DELAY_MS } from './http/retry.interceptor';
 
-const seneca = { id: 7, author: 'Seneca', text: 'Luck is preparation.' };
+const seneca = { id: 7, author: 'Seneca', text: 'Luck is preparation.', mine: true };
 const work = { id: 'c-1', name: 'Work', items: [{ quoteId: 7, addedAt: '2026-12-30T10:00:00Z' }] };
 
 /** The whole app with a fake API: delete a quote, and everything with collections. */
@@ -28,7 +28,7 @@ describe('App: delete a quote, and collections', () => {
   };
   /** By visible text, or by the name screen readers use. */
   const button = (label: string) =>
-    [...el.querySelectorAll<HTMLElement>('main a, main button')].find((e) => [e.textContent!.trim(), e.getAttribute('aria-label')].includes(label));
+    [...el.querySelectorAll<HTMLElement>('main a, main button')].find((e) => [e.textContent!.trim().replace(/\s+/g, ' '), e.getAttribute('aria-label')].includes(label));
   const click = async (label: string) => {
     expect(button(label), `a link or button "${label}"`).toBeDefined();
     button(label)!.click();
@@ -44,10 +44,9 @@ describe('App: delete a quote, and collections', () => {
   const alerts = () => [...el.querySelectorAll('[role=alert]')].map((e) => e.textContent!.trim()).join('');
   const violations = async () => (await axe.run(el, { rules: { 'color-contrast': { enabled: false } } })).violations.map((v) => v.id);
 
-  const openQuote = async (mine: unknown[] = [work]) => {
+  const openQuote = async (quote: unknown = seneca) => {
     await go('/quotes/7');
-    await answer('GET', '/api/quotes/7', seneca);
-    await answer('GET', '/api/collections', mine);
+    await answer('GET', '/api/quotes/7', quote);
   };
   const openCollection = async () => {
     await go('/collections/c-1');
@@ -125,32 +124,105 @@ describe('App: delete a quote, and collections', () => {
       expect(button('Delete quote')).toBeUndefined();
       expect(button('Add to collection')).toBeUndefined();
     });
+
+    it.each([
+      [{ createdBy: 'alice.morgan', mine: false }, 'Added by alice.morgan on 30 Dec 2026'],
+      [{ createdBy: 'ada', mine: true }, 'Added by you on 30 Dec 2026'],
+      [{ createdBy: null, mine: false }, 'Added on 30 Dec 2026'],
+    ])('says who added it: %o', async (who, expected) => {
+      await openQuote({ ...seneca, createdAt: '2026-12-30T10:00:00Z', ...who });
+      expect(el.querySelector('.created')!.textContent).toBe(expected);
+    });
+
+    it("is not offered on somebody else's quote, but adding it to a collection is", async () => {
+      await openQuote({ ...seneca, mine: false });
+      expect(button('Delete quote')).toBeUndefined();
+      expect(button('Add to collection')).toBeDefined();
+    });
+
+    it('a login that cannot be renewed still shows the quote, as a visitor', async () => {
+      await go('/quotes/7');
+      await answer('GET', '/api/quotes/7', null, 401);
+      await answer('POST', '/api/auth/refresh', null, 401);
+      const again = await answer('GET', '/api/quotes/7', { ...seneca, mine: false });
+      expect(again.headers.has('Authorization')).toBe(false);
+      expect(el.textContent).toContain('Luck is preparation.');
+      expect(TestBed.inject(AuthService).signedIn()).toBe(false);
+    });
   });
 
   describe('add a quote to a collection', () => {
-    it('sends the quote to the chosen collection and says so', async () => {
-      await openQuote([work, { id: 'c-2', name: 'Home', items: [] }]);
-      el.querySelector<HTMLSelectElement>('#collection-select')!.value = 'c-2';
+    const empty = { id: 'c-2', name: 'Home', items: [] };
+    const withQuote = { ...empty, items: work.items };
+    const openList = async (mine: unknown[]) => {
       await click('Add to collection');
-      const request = await answer('POST', '/api/collections/c-2/items', { id: 'c-2', name: 'Home', items: [] });
-      expect(request.body).toEqual({ quoteId: 7 });
-      expect(notice()).toBe('Quote 7 added to Home.');
+      await answer('GET', '/api/collections', mine);
+    };
+    const panel = () => el.querySelector('app-add-to-collection .panel');
+
+    it('opens a list; a click on a collection adds the quote and the row says so', async () => {
+      await openQuote();
+      http.expectNone('/api/collections'); // asked only when the list is opened
+      await openList([work, empty]);
+      expect(button('Add to collection')!.getAttribute('aria-expanded')).toBe('true');
+
+      await click('Home');
+      expect((await answer('POST', '/api/collections/c-2/items', withQuote)).body).toEqual({ quoteId: 7 });
+      expect(panel()!.querySelector('[role=status]')!.textContent).toBe('Quote 7 added to Home.');
+      expect(button('Home Added')).toBeDefined();
       expect(await violations()).toEqual([]);
     });
 
-    it("shows the API's own words when the quote is already there (409)", async () => {
+    it('a collection that already has the quote says "Added" and sends nothing', async () => {
       await openQuote();
-      await click('Add to collection');
-      await answer('POST', '/api/collections/c-1/items', work);
-      await click('Add to collection');
-      await answer('POST', '/api/collections/c-1/items', { title: 'Conflict', detail: 'Quote 7 is already in this collection.' }, 409);
-      expect(alerts()).toBe('Quote 7 is already in this collection.');
-      expect(notice()).toBe(''); // not the "added" of the first click
+      await openList([work]);
+      await click('Work Added');
+      http.expectNone((r) => r.method === 'POST');
+    });
+
+    it("shows the API's own words on a 409, for example a full collection", async () => {
+      await openQuote();
+      await openList([empty]);
+      await click('Home');
+      await answer('POST', '/api/collections/c-2/items', { title: 'Conflict', detail: 'This collection is full.' }, 409);
+      expect(alerts()).toBe('This collection is full.');
+      expect(button('Home')).toBeDefined(); // not "Added"
+    });
+
+    it('closes with Escape (focus goes back to the button) and with a click outside', async () => {
+      await openQuote();
+      await openList([empty]);
+      button('Home')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await settle();
+      expect(panel()).toBeNull();
+      expect(document.activeElement).toBe(button('Add to collection'));
+
+      await openList([empty]);
+      el.querySelector<HTMLElement>('blockquote')!.click();
+      await settle();
+      expect(panel()).toBeNull();
     });
 
     it('with no collections, points to the page that makes one', async () => {
-      await openQuote([]);
-      expect(button('make a collection')?.getAttribute('href')).toBe('/collections');
+      await openQuote();
+      await openList([]);
+      expect(button('Make a collection')?.getAttribute('href')).toBe('/collections');
+    });
+
+    it('is on the cards of the list too, but only when logged in', async () => {
+      await go('/');
+      http.expectOne((r) => r.url === '/api/quotes').flush([seneca]);
+      await settle();
+      await openList([empty]);
+      await click('Home');
+      await answer('POST', '/api/collections/c-2/items', withQuote);
+      expect(router.url).toBe('/'); // the card itself was not opened
+      expect(await violations()).toEqual([]);
+
+      TestBed.inject(AuthService).signOut();
+      await settle();
+      expect(button('Add to collection')).toBeUndefined();
+      expect(button('View')).toBeDefined();
     });
   });
 
@@ -241,6 +313,26 @@ describe('App: delete a quote, and collections', () => {
       await answer('DELETE', '/api/collections/c-1', null, 204);
       expect(router.url).toBe('/collections');
       await answer('GET', '/api/collections', []);
+    });
+
+    it('"Back" on a quote returns to the collection it was opened from', async () => {
+      await openCollection();
+      await click('View');
+      await answer('GET', '/api/quotes/7', seneca);
+      expect(button('Back')!.getAttribute('href')).toBe('/collections/c-1');
+      await click('Back');
+      http.expectOne('/api/collections/c-1').flush(work);
+      http.expectOne('/api/collections/c-1/quotes').flush([seneca]);
+      expect(router.url).toBe('/collections/c-1');
+    });
+
+    it.each(['/login', '/quotes/new', null])('"Back" goes to the list when the page before was %s', async (before) => {
+      const auth = TestBed.inject(AuthService);
+      if (before === '/login') auth.signOut(); // logged in, this page is not shown
+      if (before) await go(before);
+      expect(router.url).toBe(before ?? '/');
+      await openQuote();
+      expect(button('Back')!.getAttribute('href')).toBe('/');
     });
 
     it("a 403 keeps the quote and says whose it is", async () => {

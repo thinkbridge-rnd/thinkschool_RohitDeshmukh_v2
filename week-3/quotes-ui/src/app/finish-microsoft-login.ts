@@ -5,7 +5,7 @@ import { AuthService } from './auth.service';
 import { MicrosoftLogin } from './microsoft-login.service';
 import { NoticeService } from './notice.service';
 
-/** Runs before the first page is shown. Does nothing unless Microsoft has just sent the browser back here. */
+/** Runs at the start of the app. Does something only when Microsoft has just sent the browser back. */
 export async function finishMicrosoftLogin(hash = window.location.hash): Promise<void> {
   const answer = new URLSearchParams(hash.slice(1));
   if (!answer.has('state') || !(answer.has('code') || answer.has('error'))) return;
@@ -19,7 +19,7 @@ export async function finishMicrosoftLogin(hash = window.location.hash): Promise
   try {
     const { token, returnUrl } = await microsoft.finish();
     auth.useMicrosoftToken(token);
-    location.replaceState(returnUrl); // the router has not started yet: it will open this address
+    location.replaceState(returnUrl); // the router starts after this and opens it
   } catch {
     notice.show('The Microsoft login did not finish. Try again.');
     location.replaceState('/login');

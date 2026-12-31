@@ -61,8 +61,8 @@ https://quotes.seerohit.works (also https://purple-ocean-0542b7a00.6.azurestatic
 
 | Address | What is there | Login needed |
 |---|---|---|
-| `/` | List of quotes, 5 / 10 / 20 per page | No |
-| `/quotes/:id` | One quote. Logged in: also delete it, or add it to a collection | No |
+| `/` | Quotes as cards, 6 / 12 / 24 per page. Logged in: also add one to a collection | No |
+| `/quotes/:id` | One quote. Logged in: also add it to a collection, and delete it if you added it | No |
 | `/login` | Email and password, or Microsoft | No |
 | `/quotes/new` | Add a quote (reactive form) | Yes |
 | `/quotes/new-signal` | Add a quote (Signal Forms) | Yes |
@@ -76,7 +76,7 @@ Only the home page is in the first download. The other pages are downloaded when
 | Call | Used for |
 |---|---|
 | `GET /api/quotes?page=N&size=N` | The list. Returns a plain array of `{ id, author, text }`, and the number of all quotes in the `X-Total-Count` header |
-| `GET /api/quotes/{id}` | One quote. A missing quote is 404 with an empty body |
+| `GET /api/quotes/{id}` | One quote, with `createdBy` (the name of who added it, never the whole email) and `mine` (is that the logged-in user?). A missing quote is 404 with an empty body, an expired token is 401 |
 | `POST /api/quotes` | Add a quote. Needs the token |
 | `DELETE /api/quotes/{id}` | Delete a quote. 403 if somebody else added it |
 | `GET /api/collections` | The logged-in user's own collections (new in the API) |

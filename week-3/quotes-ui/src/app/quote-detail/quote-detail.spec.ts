@@ -129,7 +129,7 @@ describe('QuoteDetail', () => {
     http.expectOne('/api/quotes/3').flush({ ...quote(3, 'dated'), createdAt: '2026-12-25T10:00:00' });
     await fixture.whenStable();
 
-    expect(text()).toContain('Created on 25 Dec 2026');
+    expect(text()).toContain('Added on 25 Dec 2026');
     expect(text()).toContain('Quote 3');
     expect(text()).not.toContain('#');
   });

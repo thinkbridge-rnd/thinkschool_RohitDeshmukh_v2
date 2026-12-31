@@ -11,13 +11,15 @@
     <div class="meta">
       <p><cite>{{ q.author }}</cite></p>
       @if (q.createdAt) {
-        <p class="created">Created on {{ q.createdAt | date: 'd MMM y' }}</p>
+        <p class="created">Added {{ addedBy() }}on {{ q.createdAt | date: 'd MMM y' }}</p>
       }
     </div>
     @if (auth.signedIn()) {
       <div class="actions">
         <app-add-to-collection [quoteId]="q.id" />
-        <app-confirm-button question="Delete quote?" label="Delete quote" (confirmed)="delete(q.id)" />
+        @if (q.mine) {
+          <app-confirm-button question="Delete quote?" label="Delete quote" (confirmed)="delete(q.id)" />
+        }
         <div role="alert">
           @if (deleteError()) {
             <p class="error">{{ deleteError() }}</p>

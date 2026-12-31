@@ -1,6 +1,6 @@
 import { Component, ElementRef, Injector, afterNextRender, inject, input, output, signal, viewChild } from '@angular/core';
 
-/** A button that asks "are you sure?" in its own place before it does anything. Used for every delete. */
+/** Asks "are you sure?" first. Used for every delete. */
 @Component({
   selector: 'app-confirm-button',
   template: `
@@ -16,7 +16,7 @@ import { Component, ElementRef, Injector, afterNextRender, inject, input, output
   `,
   styles: `
     :host { justify-self: start; }
-    /* No box around it, so its words line up with the text above and below. */
+    /* No box, so line the words up with the text around it */
     .start { margin-inline: calc(-1 * var(--space-100)); }
     .ask { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-100); font-size: 14px; line-height: 20px; }
     @media (max-width: 480px) { .ask span { flex-basis: 100%; } }
@@ -25,9 +25,8 @@ import { Component, ElementRef, Injector, afterNextRender, inject, input, output
 export class ConfirmButton {
   private readonly injector = inject(Injector);
 
-  /** For example "Delete quote?". Also the name screen readers use for the first button. */
+  /** For example "Delete quote?" */
   readonly question = input.required<string>();
-  /** The words on the first button. */
   readonly label = input('Delete');
   readonly confirmed = output<void>();
 
@@ -37,7 +36,7 @@ export class ConfirmButton {
 
   protected show(asking: boolean): void {
     this.asking.set(asking);
-    // The clicked button has just been replaced, so move keyboard focus to the new one.
+    // The clicked button is gone: move the focus to the new one.
     afterNextRender(() => (this.yes() ?? this.start())?.nativeElement.focus(), { injector: this.injector });
   }
 

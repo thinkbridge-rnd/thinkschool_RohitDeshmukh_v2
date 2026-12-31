@@ -141,3 +141,42 @@ Commit `459da6e` (24 Dec 2026)
 - Fields have a darker border, so they are easier to see (3:1 contrast).
 - Sharp corners everywhere (two values in `styles.css`).
 - Same colours and font as before. No new libraries.
+
+## Quotes as cards
+31 Dec 2026
+
+- The quotes are cards in a grid: 3 in a row on a desktop, 2 on a tablet, 1 on a phone. The author and **View** are at the bottom of every card.
+- 6, 12 or 24 per page (it was 5, 10 or 20), so the rows are full.
+- A very long quote stops after 6 lines in the grid. The quote page shows all of it.
+- The header and the grid are 960px wide. The other pages stay 640px, which is easier to read.
+
+## Delete only on my quotes, and an easier "Add to collection"
+31 Dec 2026
+
+- **Delete quote** is only on quotes you added. The API now says `mine: true` or `false` with each single quote.
+- The quote page says who added the quote: "Added by alice.morgan", or "Added by you". The API sends only the part of the email before the @, because everybody can read quotes.
+- An expired login gets a 401 on that call, so the app renews the login first. Without this, the button would disappear from your own quotes after 15 minutes.
+- **Add to collection** opens a list of your collections. Click one and the quote is in it: the row says "Added". Collections that already have the quote say "Added" too.
+- The same button is on every card of the list, only when you are logged in. The collections are loaded when you open the list, not for every card.
+- My collections: **New collection** is on top, and every collection below it has its own card. The whole card opens the collection.
+- The API must be published before this version of the app. With the old API, nobody sees **Delete quote**.
+
+## "Back" goes to the page I came from
+31 Dec 2026
+
+- On a quote, **Back** returns to the previous page: the list, or the collection I opened it from. Before, it always went to the list.
+- With no previous page (a shared link or a reload), or after the login page or the "add quote" form, it goes to the list.
+
+## Simpler and faster
+31 Dec 2026
+
+I counted the SQL commands of every call on my local SQL Server.
+
+| Call | Before | After | Why |
+|---|---|---|---|
+| Add a quote to a collection | 4 | 3 | The permission check already loaded the collection. `FindAsync` uses that copy |
+| Remove a quote from a collection | 3 | 2 | The same |
+| Delete a quote (in 2 collections) | 7 | 6 | Delete first. If nothing was deleted, stop. No extra read before |
+
+- Shorter comments and less CSS. The app looks and works the same.
+- Left as it is, because it is fast with 1,000 quotes: counting all quotes for "Page 1 of N", and no index on `CollectionItems.QuoteId`. Look again when there are far more quotes.

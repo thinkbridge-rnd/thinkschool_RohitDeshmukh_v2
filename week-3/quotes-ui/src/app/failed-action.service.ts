@@ -5,19 +5,16 @@ import { AuthService } from './auth.service';
 import { AppError } from './http/app-error';
 import { NoticeService } from './notice.service';
 
-/** What to do when a button's API call fails. In one place, because every delete/add button needs the same. */
+/** What to do when a button's API call fails. */
 @Injectable({ providedIn: 'root' })
 export class FailedAction {
   private readonly auth = inject(AuthService);
   private readonly notice = inject(NoticeService);
   private readonly router = inject(Router);
 
-  /**
-   * The message to show next to the button. `forbidden` is what a 403 means there.
-   * An expired login returns '' and goes to the login page, which comes back here afterwards.
-   */
+  /** The message to show. `forbidden` is the text for a 403. An expired login goes to the login page. */
   explain(error: unknown, forbidden: string): string {
-    this.notice.clear(); // an older "added" next to this error would be confusing
+    this.notice.clear(); // no old success message next to an error
     if (!(error instanceof AppError)) return 'Something unexpected went wrong.';
     if (error.kind === 'forbidden') return forbidden;
     if (error.kind !== 'unauthorized') return error.message;

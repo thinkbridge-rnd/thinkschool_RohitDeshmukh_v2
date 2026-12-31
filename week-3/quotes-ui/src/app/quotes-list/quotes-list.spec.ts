@@ -49,11 +49,11 @@ describe('QuotesList', () => {
 
   it('shows the loading state until the API answers', () => {
     expect(text()).toContain('Loading quotes');
-    expectRequest(1, 5); // answered nothing yet
+    expectRequest(1, 6); // answered nothing yet
   });
 
   it('renders each quote with its number and a plain View button', async () => {
-    expectRequest(1, 5).flush([quote(1, 'short'), quote(2, 'longer', 'Grace')]);
+    expectRequest(1, 6).flush([quote(1, 'short'), quote(2, 'longer', 'Grace')]);
     await fixture.whenStable();
 
     expect(el.querySelectorAll('li').length).toBe(2);
@@ -64,13 +64,13 @@ describe('QuotesList', () => {
   });
 
   it('shows the total pages and jumps to the typed page, staying inside the range', async () => {
-    const total = { headers: { 'X-Total-Count': '12' } };
-    expectRequest(1, 5).flush([quote(1, 'a')], total);
+    const total = { headers: { 'X-Total-Count': '14' } };
+    expectRequest(1, 6).flush([quote(1, 'a')], total);
     await fixture.whenStable();
     expect(el.querySelector('[data-testid="total-pages"]')?.textContent).toBe('of 3');
 
     await typePage('3');
-    expectRequest(3, 5).flush([quote(11, 'last page')], total);
+    expectRequest(3, 6).flush([quote(13, 'last page')], total);
     await fixture.whenStable();
     expect([...el.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Next')?.disabled).toBe(true);
 
@@ -78,14 +78,14 @@ describe('QuotesList', () => {
     expect(pageBox().value).toBe('3');
 
     await typePage('0');
-    expectRequest(1, 5).flush([quote(1, 'a')], total);
+    expectRequest(1, 6).flush([quote(1, 'a')], total);
     await typePage('99');
     expect(pageBox().value).toBe('3');
-    expectRequest(3, 5).flush([quote(11, 'last page')], total);
+    expectRequest(3, 6).flush([quote(13, 'last page')], total);
   });
 
   it('shows the empty state for an empty list', async () => {
-    expectRequest(1, 5).flush([]);
+    expectRequest(1, 6).flush([]);
     await fixture.whenStable();
 
     expect(text()).toContain('No quotes on this page.');
@@ -94,12 +94,12 @@ describe('QuotesList', () => {
   });
 
   it('shows an error with a retry button, and retry fetches again', async () => {
-    await failEveryAttempt(http, '/api/quotes?page=1&size=5', (r) => r.flush(null, { status: 500, statusText: 'Server Error' }));
+    await failEveryAttempt(http, '/api/quotes?page=1&size=6', (r) => r.flush(null, { status: 500, statusText: 'Server Error' }));
     await fixture.whenStable();
     expect(el.querySelector('[role="alert"]')?.textContent).toContain('HTTP 500');
 
     await click('Try again');
-    expectRequest(1, 5).flush([quote(1, 'back again')]);
+    expectRequest(1, 6).flush([quote(1, 'back again')]);
     await fixture.whenStable();
 
     expect(el.querySelector('[role="alert"]')).toBeNull();
@@ -107,20 +107,20 @@ describe('QuotesList', () => {
   });
 
   it('says it cannot reach the API when the network fails', async () => {
-    await failEveryAttempt(http, '/api/quotes?page=1&size=5', (r) => r.error(new ProgressEvent('error'), { status: 0 }));
+    await failEveryAttempt(http, '/api/quotes?page=1&size=6', (r) => r.error(new ProgressEvent('error'), { status: 0 }));
     await fixture.whenStable();
 
     expect(el.querySelector('[role="alert"]')?.textContent).toContain('Cannot reach the API');
   });
 
   it('requests the next page, and Previous is disabled on page 1', async () => {
-    expectRequest(1, 5).flush(Array.from({ length: 5 }, (_, i) => quote(i + 1, `q${i}`)));
+    expectRequest(1, 6).flush(Array.from({ length: 6 }, (_, i) => quote(i + 1, `q${i}`)));
     await fixture.whenStable();
     const previous = () => [...el.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Previous');
     expect(previous()?.disabled).toBe(true);
 
     await click('Next');
-    expectRequest(2, 5).flush([quote(6, 'page two')]);
+    expectRequest(2, 6).flush([quote(7, 'page two')]);
     await fixture.whenStable();
 
     expect(pageBox().value).toBe('2');
@@ -129,35 +129,35 @@ describe('QuotesList', () => {
   });
 
   it('changing the page size goes back to page 1', async () => {
-    expectRequest(1, 5).flush(Array.from({ length: 5 }, (_, i) => quote(i + 1, `q${i}`)));
+    expectRequest(1, 6).flush(Array.from({ length: 6 }, (_, i) => quote(i + 1, `q${i}`)));
     await fixture.whenStable();
     await click('Next');
-    expectRequest(2, 5).flush([quote(6, 'x')]);
+    expectRequest(2, 6).flush([quote(7, 'x')]);
     await fixture.whenStable();
 
     const select = el.querySelector('select') as HTMLSelectElement;
-    select.value = '10';
+    select.value = '12';
     select.dispatchEvent(new Event('change'));
     await fixture.whenStable();
 
-    expectRequest(1, 10).flush([quote(1, 'ten per page')]);
+    expectRequest(1, 12).flush([quote(1, 'twelve per page')]);
     await fixture.whenStable();
     expect(pageBox().value).toBe('1');
   });
 
   it('cancels the old request when a newer one starts, so a stale response cannot win', async () => {
-    expectRequest(1, 5).flush(Array.from({ length: 5 }, (_, i) => quote(i + 1, `q${i}`)));
+    expectRequest(1, 6).flush(Array.from({ length: 6 }, (_, i) => quote(i + 1, `q${i}`)));
     await fixture.whenStable();
 
     await click('Next'); // the page 2 request is in flight and has not answered yet...
-    const slowPage2 = expectRequest(2, 5);
+    const slowPage2 = expectRequest(2, 6);
     expect([...el.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Next')?.disabled).toBe(true);
 
     const select = el.querySelector('select') as HTMLSelectElement; // ...and the user changes the page size
-    select.value = '10';
+    select.value = '12';
     select.dispatchEvent(new Event('change'));
     await fixture.whenStable();
-    const newest = expectRequest(1, 10);
+    const newest = expectRequest(1, 12);
 
     expect(slowPage2.cancelled).toBe(true);
     newest.flush([quote(21, 'the newest answer')]);
@@ -167,21 +167,21 @@ describe('QuotesList', () => {
   });
 
   it('keeps the browser tab title in sync (the one effect)', async () => {
-    expectRequest(1, 5).flush([quote(1, 'a'), quote(2, 'b')]);
+    expectRequest(1, 6).flush([quote(1, 'a'), quote(2, 'b')]);
     await fixture.whenStable();
 
     expect(TestBed.inject(Title).getTitle()).toBe('Quotes, page 1 (2 shown)');
   });
 
   it('coming back shows the last page at once, then refreshes it', async () => {
-    expectRequest(1, 5).flush([quote(1, 'seen before')]);
+    expectRequest(1, 6).flush([quote(1, 'seen before')]);
     await fixture.whenStable();
 
     const again = TestBed.createComponent(QuotesList);
     await again.whenStable();
     expect((again.nativeElement as HTMLElement).textContent).toContain('seen before');
 
-    expectRequest(1, 5).flush([quote(1, 'updated')]);
+    expectRequest(1, 6).flush([quote(1, 'updated')]);
     await again.whenStable();
     expect((again.nativeElement as HTMLElement).textContent).toContain('updated');
   });

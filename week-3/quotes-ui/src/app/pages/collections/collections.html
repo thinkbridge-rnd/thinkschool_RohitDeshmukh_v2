@@ -1,33 +1,11 @@
 <main class="narrow page">
-  <section class="card" aria-labelledby="collections-heading">
-    <h1 id="collections-heading">My collections</h1>
+  <h1>My collections</h1>
 
-    <div role="alert">
-      @if (error()) {
-        <p class="error">{{ error() }}</p>
-      }
-    </div>
-
-    @if (collections(); as list) {
-      <ul>
-        @for (collection of list; track collection.id) {
-          <li>
-            <span>
-              <a [routerLink]="['/collections', collection.id]">{{ collection.name }}</a>
-              <span class="hint">{{ collection.items.length }} {{ collection.items.length === 1 ? 'quote' : 'quotes' }}</span>
-            </span>
-            <app-confirm-button [question]="'Delete ' + collection.name + '?'" (confirmed)="delete(collection)" />
-          </li>
-        } @empty {
-          <li>No collections yet. Make your first one below.</li>
-        }
-      </ul>
-    } @else if (error()) {
-      <button type="button" (click)="load()">Try again</button>
-    } @else {
-      <p role="status">Loading collections…</p>
+  <div role="alert">
+    @if (error()) {
+      <p class="error">{{ error() }}</p>
     }
-  </section>
+  </div>
 
   <section class="card" aria-labelledby="new-collection-heading">
     <h2 id="new-collection-heading">New collection</h2>
@@ -36,11 +14,31 @@
         <label for="collection-name">Name</label>
         <div class="row">
           <input #nameField id="collection-name" type="text" autocomplete="off" aria-required="true" [formControl]="name"
-          [attr.aria-invalid]="showNameError()" aria-describedby="collection-name-hint" />
+            [attr.aria-invalid]="showNameError()" aria-describedby="collection-name-hint" />
           <button type="submit" [attr.aria-disabled]="saving()">{{ saving() ? 'Creating…' : 'Create' }}</button>
         </div>
         <p id="collection-name-hint" [class]="showNameError() ? 'field-error' : 'hint'">{{ min }} to {{ max }} characters.</p>
       </div>
     </form>
   </section>
+
+  @if (collections(); as list) {
+    <ul>
+      @for (collection of list; track collection.id) {
+        <li class="card">
+          <span>
+            <a [routerLink]="['/collections', collection.id]">{{ collection.name }}</a>
+            <span class="hint">{{ collection.items.length }} {{ collection.items.length === 1 ? 'quote' : 'quotes' }}</span>
+          </span>
+          <app-confirm-button [question]="'Delete ' + collection.name + '?'" (confirmed)="delete(collection)" />
+        </li>
+      } @empty {
+        <li class="card">No collections yet. Make your first one above.</li>
+      }
+    </ul>
+  } @else if (error()) {
+    <button type="button" (click)="load()">Try again</button>
+  } @else {
+    <p role="status">Loading collections…</p>
+  }
 </main>

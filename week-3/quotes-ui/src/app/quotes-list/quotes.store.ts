@@ -23,7 +23,7 @@ interface ListState {
 @Injectable({ providedIn: 'root' })
 export class QuotesStore {
   private readonly api = inject(QuotesService);
-  private readonly state = signal<ListState>({ page: 1, size: 5, status: 'loading', quotes: [], total: null, error: '' });
+  private readonly state = signal<ListState>({ page: 1, size: 6, status: 'loading', quotes: [], total: null, error: '' });
   private readonly requests = new Subject<{ page: number; size: number }>();
 
   readonly page = computed(() => this.state().page);
