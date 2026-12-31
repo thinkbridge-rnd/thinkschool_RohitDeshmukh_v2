@@ -11,11 +11,9 @@ public sealed class CollectionRepository(
     QuotesDbContext db,
     ILogger<CollectionRepository> logger) : ICollectionRepository
 {
-    public async Task<Collection?> GetByIdAsync(Guid id, CancellationToken ct)
-    {
-        // Tracked on purpose: callers load the aggregate to mutate it. Owned items load automatically.
-        return await db.Collections.FirstOrDefaultAsync(c => c.Id == id, ct);
-    }
+    // FindAsync: the permission check already loaded this collection, so the second call needs no SQL.
+    public async Task<Collection?> GetByIdAsync(Guid id, CancellationToken ct) =>
+        await db.Collections.FindAsync([id], ct);
 
     public async Task<IReadOnlyList<Collection>> GetByOwnerAsync(string ownerId, CancellationToken ct)
     {
@@ -86,7 +84,7 @@ public sealed class CollectionRepository(
 
     public async Task<bool> DeleteAsync(Guid id, CancellationToken ct)
     {
-        var existing = await db.Collections.FirstOrDefaultAsync(c => c.Id == id, ct);
+        var existing = await GetByIdAsync(id, ct);
         if (existing is null)
         {
             return false;

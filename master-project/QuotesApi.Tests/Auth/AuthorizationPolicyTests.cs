@@ -149,6 +149,64 @@ public sealed class AuthorizationPolicyTests : IAsyncLifetime
         Assert.DoesNotContain("owner", body, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Fact]
+    public async Task Mine_IsTrueOnlyForTheOwner()
+    {
+        await SignInAsync(Alice);
+        var id = await CreateAsync();
+        Assert.True(await IsMineAsync(id));
+
+        await SignInAsync(Bob);
+        Assert.False(await IsMineAsync(id));
+
+        _client.DefaultRequestHeaders.Authorization = null;
+        Assert.False(await IsMineAsync(id));
+    }
+
+    [Fact]
+    public async Task CreatedBy_IsTheNameWithoutTheEmailAddress_AlsoForVisitors()
+    {
+        await SignInAsync(Alice);
+        var id = await CreateAsync();
+        _client.DefaultRequestHeaders.Authorization = null;
+
+        var body = await _client.GetStringAsync($"/api/quotes/{id}");
+
+        Assert.Equal("alice", JsonDocument.Parse(body).RootElement.GetProperty("createdBy").GetString());
+        Assert.DoesNotContain("@", body);
+    }
+
+    [Theory]
+    [InlineData("entra|7d9c", "a Microsoft user")]
+    [InlineData("local|999", null)] // the user does not exist any more
+    [InlineData(null, null)] // created before ownership
+    public async Task CreatedBy_WithoutAStoredName(string? ownerId, string? expected)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<QuotesDbContext>();
+        var quote = Quote.Create("Ada", "Text", DateTimeOffset.UtcNow, ownerId).Value;
+        db.Quotes.Add(quote);
+        await db.SaveChangesAsync();
+
+        var body = await _client.GetFromJsonAsync<JsonElement>($"/api/quotes/{quote.Id}");
+
+        Assert.Equal(expected, body.GetProperty("createdBy").GetString());
+    }
+
+    [Fact]
+    public async Task GetQuote_WithATokenThatIsNoLongerValid_Gets401_SoTheAppRenewsIt()
+    {
+        await SignInAsync(Alice);
+        var id = await CreateAsync();
+
+        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "not-valid-any-more");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.GetAsync($"/api/quotes/{id}")).StatusCode);
+    }
+
+    private async Task<bool> IsMineAsync(int id) =>
+        (await _client.GetFromJsonAsync<JsonElement>($"/api/quotes/{id}")).GetProperty("mine").GetBoolean();
+
     private async Task SignInAsync(string email) =>
         _client.DefaultRequestHeaders.Authorization =
             new AuthenticationHeaderValue("Bearer", await _client.LoginAsync(email));
