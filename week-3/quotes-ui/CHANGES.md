@@ -113,3 +113,31 @@ Commit `459da6e` (24 Dec 2026)
 - Fixed: the API rejected the Function's token (no role). Reading worked only because it is open. Added the `quotes.read` app role, and `/api/whoami` to prove it (401 before, 403 after).
 - Fixed: `/robots.txt` answered with the app's page, so Lighthouse SEO was 91.
 - Added the custom domain `quotes.seerohit.works`.
+
+## Delete, collections and Microsoft login
+30 Dec 2026
+
+- Quote page: a **Delete quote** button that asks first. The API does not say who added a quote, so the button is there for every logged-in user, and a 403 shows "Only the person who added this quote can delete it."
+- New pages `/collections` (create, open, delete) and `/collections/:id` (its quotes, remove, delete).
+- Quote page: **Add to collection**. If the quote is already there (409), the page shows the API's own message.
+- Login page: **Log in with Microsoft**, with Microsoft's library `@azure/msal-browser`. It is a separate download, only when used.
+- API (`master-project`): added `GET /api/collections`, which returns only the caller's own collections. There was no way to list them before.
+- One place for failed deletes and adds (`failed-action.service.ts`): an expired login goes to the login page and comes back.
+- Added both addresses of the app (local and live) to the `QuotesApi` app registration in Entra.
+- Tested with a real Microsoft login: create, delete, a new token after a 401, and log out.
+- Fixed while testing on a phone size: a long collection name made the quote page wider than the screen.
+- Gateway (`week-3/quotes-gateway`): lets `DELETE` and `/api/collections` through. Tested on this computer with every call the app makes.
+- Not live yet: the new gateway and API must still be published to Azure.
+
+## A clearer look
+30 Dec 2026
+
+- One main button on each page (dark). Other buttons are outlined, and delete, remove and log out are quiet. "Yes, delete" is red.
+- The header is a real menu now: the page you are on is underlined, and it fits on one line on a phone.
+- Every page has the same width, so nothing jumps when you move between pages.
+- Quote page: the quote is the biggest text. "Quote 1" is a small label above it.
+- List: the whole card opens the quote, and "Per page" is next to the title.
+- Collections: lines between the rows, and the name box and **Create** are on one line.
+- Fields have a darker border, so they are easier to see (3:1 contrast).
+- Sharp corners everywhere (two values in `styles.css`).
+- Same colours and font as before. No new libraries.

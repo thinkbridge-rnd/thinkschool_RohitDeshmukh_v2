@@ -4,14 +4,6 @@
 
 .controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-200); }
 .controls label { display: flex; align-items: center; gap: var(--space-75); font-size: 14px; line-height: 20px; font-weight: 500; }
-/* Our own arrow, so it has the same space on its right as the number has on its left. */
-.controls select {
-  appearance: none;
-  padding-right: var(--space-400);
-  background: var(--color-surface)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23181818' stroke-width='1.5'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E")
-    no-repeat right var(--space-100) center;
-}
 
 .pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-100); }
 .pager label { display: flex; align-items: center; gap: var(--space-75); }
@@ -22,15 +14,20 @@
 
 ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-100); }
 li {
+  position: relative; /* the View link covers the whole card */
   display: flex;
   flex-direction: column;
   gap: var(--space-100);
-  padding: var(--space-200);
+  padding: var(--space-200) var(--space-300);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
   transition: border-color 300ms var(--ease);
 }
+
+li:hover { border-color: var(--color-text); }
+li a::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius-card); }
+blockquote { font-size: 18px; line-height: 28px; font-weight: 500; overflow-wrap: anywhere; }
 
 .meta { display: flex; align-items: center; justify-content: space-between; gap: var(--space-200); }
 

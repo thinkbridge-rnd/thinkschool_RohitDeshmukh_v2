@@ -12,14 +12,15 @@ import { NoticeService } from './notice.service';
   template: `
     <header class="topbar">
       <nav aria-label="Main">
-        <a class="button" routerLink="/" (click)="notice.clear()" routerLinkActive ariaCurrentWhenActive="page"
+        <a routerLink="/" (click)="notice.clear()" routerLinkActive ariaCurrentWhenActive="page"
           [routerLinkActiveOptions]="{ exact: true }">All quotes</a>
+        <a routerLink="/collections" (click)="notice.clear()" routerLinkActive ariaCurrentWhenActive="page">Collections</a>
         <div class="account">
-          <a class="button" routerLink="/quotes/new" (click)="notice.clear()" routerLinkActive ariaCurrentWhenActive="page">Add quote</a>
+          <a class="button primary" routerLink="/quotes/new" (click)="notice.clear()" routerLinkActive ariaCurrentWhenActive="page">Add quote</a>
           @if (auth.signedIn()) {
-            <button type="button" (click)="logout()">Log out</button>
+            <button type="button" class="quiet" (click)="logout()">Log out</button>
           } @else {
-            <a class="button" routerLink="/login" (click)="notice.clear()" routerLinkActive ariaCurrentWhenActive="page">Log in</a>
+            <a routerLink="/login" (click)="notice.clear()" routerLinkActive ariaCurrentWhenActive="page">Log in</a>
           }
         </div>
       </nav>
@@ -28,11 +29,20 @@ import { NoticeService } from './notice.service';
     <router-outlet />
   `,
   styles: `
-    .topbar, .notice { max-width: 960px; margin: 0 auto; padding: 0 var(--space-200); }
-    .topbar { padding-top: var(--space-200); }
-    nav, .account { display: flex; gap: var(--space-100); flex-wrap: wrap; }
-    nav { justify-content: space-between; }
-    .notice:not(:empty) { margin-top: var(--space-200); font-weight: 600; }
+    .topbar { background: var(--color-surface); border-bottom: 1px solid var(--color-border); }
+    /* 8px here and 8px in each link make the 16px every page has, so the words line up with the page below. */
+    nav { max-width: var(--page-width); margin: 0 auto; padding: var(--space-75); }
+    nav, .account { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-50); }
+    .account { margin-left: auto; }
+    /* 44px high, so they are easy to tap */
+    nav a:not(.button), nav button { padding: var(--space-100) var(--space-75); font-size: 14px; line-height: 20px; font-weight: 600; }
+    nav a:not(.button) { color: var(--color-text-muted); text-decoration: none; border-radius: var(--radius-control); }
+    nav a:not(.button):hover, nav a[aria-current='page']:not(.button) { color: var(--color-text); }
+    nav a[aria-current='page']:not(.button) { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+    .notice { max-width: calc(var(--page-width) - 2 * var(--space-200)); margin: 0 auto; font-weight: 600; overflow-wrap: anywhere; }
+    .notice:not(:empty) { margin-top: var(--space-300); }
+    @media (max-width: 672px) { .notice { margin-inline: var(--space-200); } }
+    @media (max-width: 400px) { nav, .account { gap: 0; } }
   `,
 })
 export class App {

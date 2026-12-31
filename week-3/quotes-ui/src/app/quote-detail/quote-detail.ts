@@ -1,8 +1,12 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, input, signal } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
 
+import { AddToCollection } from '../add-to-collection/add-to-collection';
+import { AuthService } from '../auth.service';
+import { ConfirmButton } from '../confirm-button/confirm-button';
+import { FailedAction } from '../failed-action.service';
 import { AppError } from '../http/app-error';
 import { Quote } from '../quote.model';
 import { QuotesService } from '../quotes.service';
@@ -23,16 +27,23 @@ function toErrorMessage(error: unknown): string {
 
 @Component({
   selector: 'app-quote-detail',
-  imports: [DatePipe],
+  imports: [DatePipe, AddToCollection, ConfirmButton],
   templateUrl: './quote-detail.html',
   styleUrl: './quote-detail.css',
 })
 export class QuoteDetail {
   private readonly quotesService = inject(QuotesService);
   private readonly list = inject(QuotesStore);
+  private readonly failed = inject(FailedAction);
+  private readonly destroyRef = inject(DestroyRef);
+  protected readonly auth = inject(AuthService);
 
   /** Which quote to show. */
   readonly id = input.required<number>();
+  /** The quote is gone. The page decides where to go next. */
+  readonly deleted = output<void>();
+
+  protected readonly deleteError = signal('');
 
   // A signal only notifies when its value CHANGES. Clicking the same quote again would not refetch, so "Try again"
   // bumps this counter to force a new request for the same id.
@@ -67,5 +78,17 @@ export class QuoteDetail {
 
   protected retry(): void {
     this.attempt.update((n) => n + 1);
+  }
+
+  protected delete(id: number): void {
+    this.deleteError.set('');
+    this.quotesService
+      .deleteQuote(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => this.deleted.emit(),
+        // The API does not say whose quote it is, so the button is always there and the API decides.
+        error: (error: unknown) => this.deleteError.set(this.failed.explain(error, 'Only the person who added this quote can delete it.')),
+      });
   }
 }

@@ -29,4 +29,9 @@ export class QuotesService {
   createQuote(quote: NewQuote): Observable<Quote> {
     return this.http.post<Quote>('/api/quotes', quote); // authInterceptor adds the token
   }
+
+  /** DELETE /api/quotes/{id}. 204, or 403 when somebody else added the quote. */
+  deleteQuote(id: number): Observable<void> {
+    return this.http.delete<void>(`/api/quotes/${id}`);
+  }
 }

@@ -73,7 +73,7 @@ describe('App: pages, login and logout', () => {
     expect(el.querySelector('app-quotes-list h1')?.textContent).toBe('Quotes');
     expect(el.querySelector('app-quote-detail')).toBeNull();
     expect(el.querySelector('app-sign-in')).toBeNull();
-    expect(headerLabels()).toEqual(['All quotes', 'Add quote', 'Log in']);
+    expect(headerLabels()).toEqual(['All quotes', 'Collections', 'Add quote', 'Log in']);
   });
 
   it('"View" opens the quote on its own page, and Back returns to the list', async () => {
@@ -120,7 +120,7 @@ describe('App: pages, login and logout', () => {
 
     await logIn();
     expect(router.url).toBe('/quotes/new');
-    expect(headerLabels()).toEqual(['All quotes', 'Add quote', 'Log out']);
+    expect(headerLabels()).toEqual(['All quotes', 'Collections', 'Add quote', 'Log out']);
     expect(document.activeElement?.id).toBe('quote-author');
   });
 

@@ -1,9 +1,10 @@
 # Quotes UI
 
 An Angular 21 app for my Quotes API (the .NET API from Week 1).
-You can see quotes, open one quote, log in, add a quote and log out.
+You can see quotes, open one quote, add and delete quotes, and keep quotes in your own collections.
+You can log in with an email and password, or with a Microsoft work account.
 
-This file is what we did on Day 13 to Day 16 (21 to 24 December 2026).
+This file is what we did from Day 13 (21 December 2026) on.
 
 ## How to run
 
@@ -51,7 +52,7 @@ https://quotes.seerohit.works (also https://purple-ocean-0542b7a00.6.azurestatic
 
 `Browser -> Static Web App -> /api -> Function (managed identity) -> Quotes API -> Azure SQL`
 
-- The Function is in `week-3/quotes-gateway/`. It passes quote and login calls to the API.
+- The Function is in `week-3/quotes-gateway/`. It passes quote, collection and login calls to the API. The API decides who may delete or change something.
 - A logged-in user's own token goes through. Reading without a login uses the Function's identity, so there is no stored secret.
 - The Function's identity has one app role, `quotes.read`. `/api/whoami` tries a write with it: 403 means the API accepts the identity.
 - `.github/workflows/deploy-swa.yml` tests, builds and uploads the app. The Function and the API are deployed by hand.
@@ -61,10 +62,12 @@ https://quotes.seerohit.works (also https://purple-ocean-0542b7a00.6.azurestatic
 | Address | What is there | Login needed |
 |---|---|---|
 | `/` | List of quotes, 5 / 10 / 20 per page | No |
-| `/quotes/:id` | One quote | No |
-| `/login` | Email and password | No |
+| `/quotes/:id` | One quote. Logged in: also delete it, or add it to a collection | No |
+| `/login` | Email and password, or Microsoft | No |
 | `/quotes/new` | Add a quote (reactive form) | Yes |
 | `/quotes/new-signal` | Add a quote (Signal Forms) | Yes |
+| `/collections` | Your collections: create, open, delete | Yes |
+| `/collections/:id` | One collection and its quotes. The owner can remove quotes or delete it | No |
 
 Only the home page is in the first download. The other pages are downloaded when you first open them (lazy loading).
 
@@ -75,12 +78,32 @@ Only the home page is in the first download. The other pages are downloaded when
 | `GET /api/quotes?page=N&size=N` | The list. Returns a plain array of `{ id, author, text }`, and the number of all quotes in the `X-Total-Count` header |
 | `GET /api/quotes/{id}` | One quote. A missing quote is 404 with an empty body |
 | `POST /api/quotes` | Add a quote. Needs the token |
+| `DELETE /api/quotes/{id}` | Delete a quote. 403 if somebody else added it |
+| `GET /api/collections` | The logged-in user's own collections (new in the API) |
+| `POST /api/collections` | Create a collection. The name has 3 to 80 characters |
+| `GET /api/collections/{id}` and `/quotes` | One collection, and the quotes in it |
+| `DELETE /api/collections/{id}` | Delete a collection. 403 if it is not yours |
+| `POST /api/collections/{id}/items` | Add a quote. 409 if it is already there, or the collection has 50 quotes |
+| `DELETE /api/collections/{id}/items/{quoteId}` | Remove a quote from a collection |
 | `POST /api/auth/login` | Returns the access token and refresh token |
 | `POST /api/auth/refresh` | When the access token has expired (401): returns a new pair |
 | `POST /api/auth/logout` | Revokes the refresh token |
 
 **Proxy, not CORS.** The API has no CORS setup. `proxy.conf.json` forwards `/api` to the API, so the browser only talks to `localhost:4200`.
 This works only with `ng serve`. A deployed app will need CORS or a linked backend (Day 17).
+
+## Login with Microsoft
+
+1. **Log in with Microsoft** sends the browser to Microsoft's page. This app never sees the password.
+2. Microsoft sends the browser back to `/` with a one-time code. `finish-microsoft-login.ts` swaps it for an access token.
+3. From there it is the same as our own login: `authInterceptor` adds the token, and the API checks it.
+4. When the token expires, Microsoft's library (MSAL) gets a new one. It is downloaded only when somebody uses it.
+
+It works because the Entra app registration `QuotesApi` lists the address of this app under **Single-page application**:
+`http://localhost:4200/` for this computer, and `https://quotes.seerohit.works/` for the live site.
+**Log out** forgets the login in this app. The browser stays logged in to Microsoft itself.
+
+The live site needs two more things: the new API version and the new gateway version must be published to Azure.
 
 ## What we did
 
@@ -172,15 +195,21 @@ The order in `api-interceptors.ts` matters. The answer comes back bottom to top,
 | `create-quote/` | The reactive form and its rules |
 | `form-switch/` | The Reactive / Signal form buttons |
 | `sign-in/` | The login form |
-| `quotes.service.ts`, `auth.service.ts` | Calls to the API |
+| `microsoft-login.service.ts`, `finish-microsoft-login.ts` | Login with Microsoft |
+| `pages/collections/`, `pages/collection/`, `add-to-collection/` | Everything with collections |
+| `confirm-button/` | A delete button that asks first |
+| `failed-action.service.ts` | What to show when a delete or add fails |
+| `quotes.service.ts`, `collections.service.ts`, `auth.service.ts` | Calls to the API |
 | `http/` | Interceptors and the `AppError` type |
-| `auth.guard.ts` | Protects the add pages |
+| `auth.guard.ts` | Protects the pages that need a login |
 
 ## Tests
 
-83 tests with Vitest, plus 9 contract tests that call the real API. They cover the list, the detail, both forms, login and logout, and the page routes.
-They also run `axe` for accessibility. The 83 tests use a fake HTTP backend. Only the contract tests call the real API. 8 of them passed against SQL Server on 23 December. All 9 passed on SQLite on 24 December.
+117 tests with Vitest, plus 9 contract tests that call the real API. They cover the list, the detail, both forms, login and logout, delete, collections, the Microsoft login and the page routes.
+They also run `axe` for accessibility. The 117 tests use a fake HTTP backend. Only the contract tests call the real API. 8 of them passed against SQL Server on 23 December. All 9 passed on SQLite on 24 December.
 
 ## Not done yet
 
 - A check with a screen reader (VoiceOver).
+- Microsoft login on the live site. It is tested only on this computer.
+- The new gateway and API are not published to Azure yet, so delete and collections work only on this computer.
