@@ -1,6 +1,8 @@
 using Azure.Identity;
 using Azure.Messaging.ServiceBus;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Caching.StackExchangeRedis;
 using QuotesApi.Application;
 using QuotesApi.Data;
 // using QuotesApi.Infrastructure.BackgroundJobs;
@@ -63,7 +65,9 @@ public static class ServiceCollectionExtensions
         //   docker run -d --name redis -p 127.0.0.1:6379:6379 redis:8-alpine
         var redis = configuration["Redis:ConnectionString"];
         if (!string.IsNullOrEmpty(redis))
-            services.AddStackExchangeRedisCache(o => o.Configuration = redis);
+            services.AddSingleton<IDistributedCache>(provider => new ResilientRedisCache(
+                new RedisCache(new RedisCacheOptions { Configuration = redis }),
+                provider.GetRequiredService<ILogger<ResilientRedisCache>>()));
         services.AddHybridCache();
         services.AddSingleton<QuoteListCache>();
 
