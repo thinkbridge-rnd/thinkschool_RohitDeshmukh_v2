@@ -1,0 +1,33 @@
+<section aria-labelledby="detail-heading" class="detail">
+  <h1 id="detail-heading">Quote {{ id() }}</h1>
+
+  @if (errorMessage()) {
+    <div role="alert" class="error">
+      <p>{{ errorMessage() }}</p>
+      <button type="button" (click)="retry()">Try again</button>
+    </div>
+  } @else if (quote(); as q) {
+    <blockquote [style.view-transition-name]="'quote-' + q.id">{{ q.text }}</blockquote>
+    <div class="meta">
+      <p><cite>{{ q.author }}</cite></p>
+      @if (q.createdAt) {
+        <p class="created">Added {{ addedBy() }}on {{ q.createdAt | date: 'd MMM y' }}</p>
+      }
+    </div>
+    @if (auth.signedIn()) {
+      <div class="actions">
+        <app-add-to-collection [quoteId]="q.id" />
+        @if (q.mine) {
+          <app-confirm-button question="Delete quote?" label="Delete quote" (confirmed)="delete(q.id)" />
+        }
+        <div role="alert">
+          @if (deleteError()) {
+            <p class="error">{{ deleteError() }}</p>
+          }
+        </div>
+      </div>
+    }
+  } @else {
+    <p role="status">Loading quote…</p>
+  }
+</section>
