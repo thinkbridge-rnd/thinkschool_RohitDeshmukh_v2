@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <ProjectReference Include="..\VelocityHR.Jobs\VelocityHR.Jobs.csproj" />
+    <ProjectReference Include="..\VelocityHR.Hiring\VelocityHR.Hiring.csproj" />
+    <ProjectReference Include="..\VelocityHR.Notifications\VelocityHR.Notifications.csproj" />
+  </ItemGroup>
+
+</Project>

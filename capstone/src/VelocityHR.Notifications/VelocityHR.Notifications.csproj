@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <!-- A module may use the contracts, never another module. ArchitectureTests checks this. -->
+  <ItemGroup>
+    <ProjectReference Include="..\VelocityHR.Contracts\VelocityHR.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>
